@@ -9,6 +9,7 @@ You are the wingman at a struggling dating agency for birds, run by a pigeon cal
 - 5 places, 20 birds, and a five-chapter love story for each one: 100 chapters, 100 facts
 - Swipe through dating profiles to find a match for each client. Some are blind dates, and some are catfish: the right photo with another bird's life story
 - Then help with what happens next, in 8 activities: give advice, true or nonsense, spot the bird, catch, dance, guess the number, put it in order, and find the cuckoo's egg
+- Real bird calls: voice notes on blind dates, a play button for each bird, and a "Who's calling?" listening game
 - Peg and Percy's story, told in 10 letters that arrive as you collect feathers
 - Feathers, presents, a love tree of happy couples, and 30 egg cards with a bonus fact each
 - Star ratings for every chapter, and you can replay for three stars
@@ -27,6 +28,7 @@ Open `index.html` in a browser. There is nothing to install or build. Pushing to
 | File | What's in it |
 | --- | --- |
 | `cases.js` | Birds, chapters, jokes, facts, places, letters, dating profiles, egg cards, hats. **Edit this one to add or change content.** |
+| `calls/` | Bird recordings. Credits and licences are in `cases.js`, and shown in the game under You |
 | `birds-art.js` | Drawings of everything (SVG) |
 | `game.js` | The game itself |
 | `style.css` | How it looks |
@@ -61,3 +63,36 @@ Open `index.html` in a browser. There is nothing to install or build. Pushing to
 - Long-tailed tits and family calls: [Sharp and others, 2005](https://www.nature.com/articles/nature03522)
 
 Some smaller facts, and the egg cards, were written from general knowledge and have not been individually checked against a source.
+
+## Bird call recordings
+
+All from iNaturalist, trimmed, filtered and volume-matched. Most are CC0 or CC BY. One lyrebird recording is CC BY-SA, and the blue-footed booby is CC BY-NC, so **replace that one before ever charging money for the game or adding adverts**.
+
+- `robin1.mp3`: Andrew Skotnicki, CC-BY, https://www.inaturalist.org/observations/339203221
+- `robin2.mp3`: Gianni Del Bufalo bygdb, CC-BY, https://www.inaturalist.org/observations/330849731
+- `jackdaw1.mp3`: Nick Brodin, CC-BY, https://www.inaturalist.org/observations/114132870
+- `jackdaw2.mp3`: Alessandra Aleotti, CC-BY, https://www.inaturalist.org/observations/147726366
+- `barnowl1.mp3`: Guille C. Lera, CC-BY, https://www.inaturalist.org/observations/244958094
+- `longtail1.mp3`: Jose Gutierrez Higa, CC-BY, https://www.inaturalist.org/observations/360941705
+- `longtail2.mp3`: Alison JC Brown, CC0, https://www.inaturalist.org/observations/340038761
+- `swift1.mp3`: Gijs Romijn, CC-BY, https://www.inaturalist.org/observations/167960192
+- `kingfisher1.mp3`: Jeremy Barker, CC-BY, https://www.inaturalist.org/observations/64785851
+- `kingfisher2.mp3`: Charlie Farrell, CC0, https://www.inaturalist.org/observations/70696966
+- `grebe1.mp3`: Christoph Moning, CC-BY, https://www.inaturalist.org/observations/69467304
+- `warbler1.mp3`: Mike Kerry, CC-BY, https://www.inaturalist.org/observations/47876331
+- `warbler2.mp3`: Christoph Moning, CC-BY, https://www.inaturalist.org/observations/78560811
+- `mandarin1.mp3`: Andrew Skotnicki, CC-BY, https://www.inaturalist.org/observations/338606706
+- `flamingo1.mp3`: Christoph Moning, CC-BY, https://www.inaturalist.org/observations/278338397
+- `flamingo2.mp3`: Stuart Fisher, CC-BY, https://www.inaturalist.org/observations/71450526
+- `puffin1.mp3`: Steve Lawson, CC-BY, https://www.inaturalist.org/observations/167903634
+- `gentoo1.mp3`: steve b, CC0, https://www.inaturalist.org/observations/107779876
+- `gentoo2.mp3`: steve b, CC0, https://www.inaturalist.org/observations/420536335
+- `booby1.mp3`: lauraelenawicochea, CC-BY-NC, https://www.inaturalist.org/observations/18848231
+- `albatross1.mp3`: Damien Wallace, CC0, https://www.inaturalist.org/observations/327563613
+- `manakin1.mp3`: Eric Knight, CC-BY, https://www.inaturalist.org/observations/259491737
+- `hornbill1.mp3`: Sam Hambly, CC-BY, https://www.inaturalist.org/observations/147876604
+- `bowerbird1.mp3`: Dr Pamela Muggeridge, CC-BY, https://www.inaturalist.org/observations/181279958
+- `bowerbird2.mp3`: Tanya Zubakin, CC0, https://www.inaturalist.org/observations/395732311
+- `lyrebird1.mp3`: jimchurches, CC-BY-SA, https://www.inaturalist.org/observations/165086325
+- `lyrebird2.mp3`: Donald Davesne, CC-BY, https://www.inaturalist.org/observations/218101837
+- `emu1.mp3`: gsexauer, CC0, https://www.inaturalist.org/observations/175847918

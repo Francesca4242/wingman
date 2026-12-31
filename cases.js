@@ -661,3 +661,27 @@ const BIOS = {
   lyrebird: ['I do impressions of other birds. I hear you do too.', '~I sat on one egg for 50 days.', 'Don’t fake a panicking flock just to make me stay.', 'I like a tail shaped like a harp.', '~I build the nest and raise the chick. You sing.'],
   emu: ['I’ll do the chasing. You sit on the eggs.', 'I boom with a pouch in my neck.', '~I lay the eggs, then I’m off.', 'I can run at 50 km/h. Try to keep up.', '~My kids wear stripes.']
 };
+
+// Real recordings, in the calls folder as robin1.mp3, robin2.mp3 and so on. `say` helps people remember the sound.
+// Each entry in `by` is one recording: who made it, its licence, and where it came from. There is no free recording of a kākāpō yet.
+const CALLS = {
+  robin: { say: 'A sweet, trickling song with little pauses', by: [['Andrew Skotnicki', 'cc-by', 'https://www.inaturalist.org/observations/339203221'], ['Gianni Del Bufalo bygdb', 'cc-by', 'https://www.inaturalist.org/observations/330849731']] },
+  jackdaw: { say: 'A sharp “jack!”, just like its name', by: [['Nick Brodin', 'cc-by', 'https://www.inaturalist.org/observations/114132870'], ['Alessandra Aleotti', 'cc-by', 'https://www.inaturalist.org/observations/147726366']] },
+  barnowl: { say: 'A long, hissing scream. No hooting here', by: [['Guille C. Lera', 'cc-by', 'https://www.inaturalist.org/observations/244958094']] },
+  longtail: { say: 'High, thin, hurried notes, like tiny squeaks', by: [['Jose Gutierrez Higa', 'cc-by', 'https://www.inaturalist.org/observations/360941705'], ['Alison JC Brown', 'cc0', 'https://www.inaturalist.org/observations/340038761']] },
+  swift: { say: 'Screaming, often as a group races past', by: [['Gijs Romijn', 'cc-by', 'https://www.inaturalist.org/observations/167960192']] },
+  kingfisher: { say: 'A short, high, piercing whistle', by: [['Jeremy Barker', 'cc-by', 'https://www.inaturalist.org/observations/64785851'], ['Charlie Farrell', 'cc0', 'https://www.inaturalist.org/observations/70696966']] },
+  grebe: { say: 'A deep, grating croak', by: [['Christoph Moning', 'cc-by', 'https://www.inaturalist.org/observations/69467304']] },
+  warbler: { say: 'A scratchy chatter that repeats itself', by: [['Mike Kerry', 'cc-by', 'https://www.inaturalist.org/observations/47876331'], ['Christoph Moning', 'cc-by', 'https://www.inaturalist.org/observations/78560811']] },
+  mandarin: { say: 'A rising “zip” of a whistle. No quack', by: [['Andrew Skotnicki', 'cc-by', 'https://www.inaturalist.org/observations/338606706']] },
+  flamingo: { say: 'Honking, a lot like geese', by: [['Christoph Moning', 'cc-by', 'https://www.inaturalist.org/observations/278338397'], ['Stuart Fisher', 'cc-by', 'https://www.inaturalist.org/observations/71450526']] },
+  puffin: { say: 'A low, groaning creak, like an old door', by: [['Steve Lawson', 'cc-by', 'https://www.inaturalist.org/observations/167903634']] },
+  gentoo: { say: 'A bray, just like a donkey', by: [['steve b', 'cc0', 'https://www.inaturalist.org/observations/107779876'], ['steve b', 'cc0', 'https://www.inaturalist.org/observations/420536335']] },
+  booby: { say: 'Hoarse calls in a row. Females honk, males whistle', by: [['lauraelenawicochea', 'cc-by-nc', 'https://www.inaturalist.org/observations/18848231']] },
+  albatross: { say: 'A quick, whinnying chatter', by: [['Damien Wallace', 'cc0', 'https://www.inaturalist.org/observations/327563613']] },
+  manakin: { say: 'Sharp notes and a high, sliding whistle', by: [['Eric Knight', 'cc-by', 'https://www.inaturalist.org/observations/259491737']] },
+  hornbill: { say: 'Loud, deep barks that echo through the forest', by: [['Sam Hambly', 'cc-by', 'https://www.inaturalist.org/observations/147876604']] },
+  bowerbird: { say: 'Whistles, buzzes and robot noises', by: [['Dr Pamela Muggeridge', 'cc-by', 'https://www.inaturalist.org/observations/181279958'], ['Tanya Zubakin', 'cc0', 'https://www.inaturalist.org/observations/395732311']] },
+  lyrebird: { say: 'Ringing notes, mixed with copies of other birds', by: [['jimchurches', 'cc-by-sa', 'https://www.inaturalist.org/observations/165086325'], ['Donald Davesne', 'cc-by', 'https://www.inaturalist.org/observations/218101837']] },
+  emu: { say: 'A deep drumming boom. It’s very low, so try headphones', by: [['gsexauer', 'cc0', 'https://www.inaturalist.org/observations/175847918']] }
+};
