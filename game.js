@@ -1,4 +1,4 @@
-{
+if (!APP.frame()) {
 const $ = s => document.querySelector(s), view = $('#view');
 const KEY = 'wingman-v1', GOAL = 9;
 const BY = Object.fromEntries(BIRDS.map(b => [b.id, b]));
@@ -79,11 +79,17 @@ function burst(n = 16, x = innerWidth / 2, y = innerHeight * .3) {
 function pop(t) { $('#fx').insertAdjacentHTML('beforeend', `<div class="shout">${t}</div>`); chirp([800, 1000, 1200, 1600], .06); }
 
 /* ---------- shell ---------- */
+const TAB = {
+  map: '<path d="M3 6L9 3L15 6L21 3V18L15 21L9 18L3 21ZM9 3V18M15 6V21"/>',
+  games: '<path d="M12 21C5 16 2 12 2 8C2 3 9 2 12 7C15 2 22 3 22 8C22 12 19 16 12 21Z"/>',
+  album: '<path d="M5 21C5 12 9 5 20 3C21 13 15 18 8 18M5 21L14 10"/>',
+  you: '<path d="M4 15C4 9 8 5 13 5C16 5 18 7 18 9L22 11L18 12C18 17 14 20 10 20C6 20 4 18 4 15ZM14 9V9.1"/>'
+};
 let tab = '', timers = [], loot = [], goBack = null;
 const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t; };
 const stop = () => { timers.forEach(clearTimeout); timers = []; };
 const say = t => { $('#live').textContent = t; };
-const mode = (inside, back) => { document.body.classList.toggle('in', !!inside); goBack = back || null; $('#back').hidden = !back; };
+const mode = (inside, back) => { document.body.classList.toggle('in', !!inside); document.body.classList.toggle('bare', tab === 'start'); goBack = back || null; $('#back').hidden = !back; };
 function show(html, t, inside, back) {
   stop(); hush(); view.onkeydown = null; tab = t; mode(inside, back); view.innerHTML = html; view.scrollTop = 0; view.focus({ preventScroll: true });
   view.querySelectorAll('.idle').forEach(b => { b.style.animationDelay = -Math.random() * 3.6 + 's'; b.querySelectorAll('.eye').forEach(e => { e.style.animationDelay = b.style.animationDelay; }); });
@@ -96,23 +102,42 @@ function shell() {
   v.forEach(([, x, l]) => { shown[l] = x; });
   $('#tabs').hidden = !S.self;
   const play = S.eggs, cards = unread() ? 1 : 0;
-  $('#tabs').innerHTML = [['map', 'Map'], ['games', 'Games' + (play ? `<b>${play}</b>` : '')], ['album', 'Album' + (cards ? '<b>1</b>' : '')], ['you', 'You']].map(([k, l]) => `<button data-go="${k}"${tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('');
+  $('#tabs').innerHTML = [['map', 'Map'], ['games', 'Games' + (play ? `</span><b>${play}</b><span>` : '')], ['album', 'Album' + (cards ? '</span><b>1</b><span>' : '')], ['you', 'You']].map(([k, l]) => `<button data-go="${k}"${tab === k || k === 'map' && tab === 'place' ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB[k]}</svg><span>${l}</span></button>`).join('');
 }
 
 /* ---------- start: what the game is, then choose who you are ---------- */
-function intro(then = start) {
-  show(`<section class="loot intro"><div class="duo">${bird('puffin', '', 'idle')}${heart()}${bird('puffin', '', 'mate')}</div><h2>Help birds find love</h2><p>You’re the matchmaker. Learn what real birds want.</p>
+const appBtn = () => APP.phone() && !APP.installed() ? '<button class="quiet" data-go="install">Add to my home screen</button>' : '';
+async function install(e) { const t = await APP.install(); if (t) { const o = document.createElement('div'); o.className = 'over fixed'; o.innerHTML = `<div class="sheet"><h2>Make it an app</h2><p>${t}</p><p>Then open Wingman from its own icon. It fills the whole screen.</p><button class="main">Got it</button></div>`; document.body.append(o); o.onclick = () => o.remove(); } }
+// The opening story: one picture and one idea per screen.
+const TALE = [
+  { at: 'village', art: () => `${bird('pigeon', '', 'big idle')}${heart()}${bird('pigeon', 'm', 'big mate')}`, h: 'Meet Peg and Percy', p: 'Two pigeons, madly in love. Everyone in the village was sick of hearing about it.' },
+  { at: 'village', art: () => `${bird('pigeon', '', 'big sad')}<span class="away">${bird('pigeon', 'm')}${thing('letter')}</span>`, h: 'Then Percy got lost', p: 'He popped out to deliver one love letter. That was three years ago.' },
+  { at: 'islands', art: () => `${bird('emu', '', 'big idle')}<span class="broken">${heart('#45102f')}<i>?</i></span>${bird('puffin', '', 'mate small')}`, h: 'So Peg became a matchmaker', p: 'If she can’t find her own love, she’ll find it for everyone else. Sadly, she’s terrible at it.' },
+  { at: 'village', art: () => `${bird('pigeon', '', 'big idle')}<span class="reward-row">${feather('#e8702f', '#8a5a34', 0)}${feather('#262b38', '#f5812a', 1)}${feather('#1f8fd0', '#f5812a', 2)}</span>`, h: 'She needs you', p: 'Learn what real birds want and find them love. Every bird you help gives you a feather, and word might just reach Percy.' }
+];
+function intro(done = start) {
+  let n = 0;
+  const page = () => {
+    const t = TALE[n];
+    show(`<section class="tale" data-place="${t.at}"><div class="pic">${scene(t.at)}<div class="cast">${t.art()}</div></div><button class="skip" id="skip">Skip</button><div class="words"><div class="dots" aria-label="Screen ${n + 1} of 4">${TALE.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div><h2>${t.h}</h2><p>${t.p}</p><button class="main" id="on">${n < 3 ? 'Next' : done === start ? 'I’ll help!' : 'The end'}</button></div></section>`, 'start', true);
+    say(`${t.h}. ${t.p}`);
+    view.querySelector('.tale').onclick = e => { if (e.target.closest('#skip')) return done(); good(n * 2); if (++n < 4) page(); else done(); };
+  };
+  page();
+}
+function howTo() {
+  show(`<section class="loot intro"><div class="duo">${bird('puffin', '', 'idle')}${heart()}${bird('puffin', '', 'mate')}</div><h2>How to play</h2>
     <ol class="how"><li>${bird('gentoo', '', 'idle')}<span><b>Meet a lonely bird</b>Everyone wants something different</span></li><li>${heart()}<span><b>Swipe to find a match</b>Right for yes, left for no</span></li><li>${feather('#262b38', '#f5812a', 0)}<span><b>Help with the big moments</b>Win facts, feathers and new places</span></li></ol>
-    <button class="main" id="on">${then === start ? 'Play' : 'Got it'}</button></section>`, 'start', true);
-  $('#on').onclick = () => { good(); then(); };
+    <button class="main" id="on">Got it</button></section>`, 'start', true);
+  $('#on').onclick = () => { good(); youPage(); };
 }
 function start() {
   let pick = '';
-  show(`<section class="loot" style="justify-content:flex-start"><div class="art" style="margin:0">${bird('pigeon', '', 'idle').replace('<svg', '<svg style="width:min(92px,13vh)"')}</div><h2>You’re hired!</h2><p style="margin:2px 0 0;font-size:16px">I’m Peg. I run a dating agency for birds. My Percy got lost three years ago, so I need a wingman. What are you like?</p>
+  show(`<section class="loot" style="justify-content:flex-start"><div class="art" style="margin:0">${bird('pigeon', '', 'idle').replace('<svg', '<svg style="width:min(92px,13vh)"')}</div><h2>You’re hired!</h2><p style="margin:2px 0 0">“So, who’s my new wingman?”</p>
     <div class="selves">${SELVES.map(x => `<button class="self" data-self="${x.id}" aria-pressed="false">${hero(x.c, '')}<span><b>${x.name}</b>${x.power}</span></button>`).join('')}</div>
     <label class="name" for="name">Your name <input id="name" maxlength="12" autocomplete="off" placeholder="Wingman"></label><button class="main" id="go" hidden>Let’s go!</button></section>`, 'start', true);
   view.querySelector('.selves').onclick = e => { const b = e.target.closest('.self'); if (!b) return; pick = b.dataset.self; good(); view.querySelectorAll('.self').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#go').hidden = false; $('#go').scrollIntoView({ block: 'nearest' }); };
-  $('#go').onclick = () => { S.self = pick; S.name = $('#name').value.trim() || 'Wingman'; newDay(); save(); yay(); burst(); map(); };
+  $('#go').onclick = () => { S.self = pick; S.name = $('#name').value.trim() || 'Wingman'; newDay(); S.seen.village = 1; save(); yay(); burst(); count(S.solved) ? map() : play(pathOf('village')[0].id); };
 }
 
 /* ---------- map ---------- */
@@ -195,8 +220,8 @@ function play(id) {
   function swipe(yes) {
     if (busy) return; busy = true; hush(); const d = deck.shift(), species = low(d.from.species), right = yes === d.ok; card.classList.add('off'); card.classList.remove('teach'); lean((yes ? 1 : -1) * Math.max(500, view.clientWidth));
     if (right) {
-      if (yes) { made++; S.matches++; good(made * 3); burst(12, innerWidth / 2, innerHeight * .45); act('rise'); pop(['', 'Match!', 'Another!', ''][made]); toast(`Yes! That’s ${an(sp)}.`, true); quest('swipe', 1); save(); shell(); }
-      else { good(); toast(d.fake ? `Catfish! That’s ${an(species)}’s story.` : `Good call. That’s ${an(species)}.`, true); }
+      if (yes) { made++; S.matches++; good(made * 3); burst(12, innerWidth / 2, innerHeight * .45); act('rise'); pop(['', 'Match!', 'Another!', ''][made]); toast(`Yes! That was ${an(sp)}.`, true); quest('swipe', 1); save(); shell(); }
+      else { good(); toast(d.fake ? `Catfish! That was ${an(species)}’s story.` : `Right! That was ${an(species)}.`, true); }
       bar(); return later(made === GOAL3 ? matched : deal, made === GOAL3 ? 700 : 260);
     }
     misses++; lives--; S.streak = 0; save(); bad(); act('shake'); if (navigator.vibrate) navigator.vibrate(60); bar();
@@ -363,10 +388,9 @@ function win(title) {
   const solo = /Parent|chicks|Eggs|Trouble|Heart|Growing|Single|Leaving|Family|history|Emergency|Dinner|Snack|Getting ready|improve|Winter|journey|Looking/.test(cur.stage), male = b.id === 'mandarin' && solo ? 'f' : '';
   title ||= any(clean ? ['Nailed it!', 'Love is in the air!', 'Smooth work!', 'You’re a natural!', 'What a pro!'] : ['Got there in the end!', 'All’s well that ends well!']);
   const c = nextOn(b.place);
-  show(`<section class="case win" data-place="${b.place}"><div class="stage">${scene(b.place)}${bird(b.id, male)}${cur.art ? bird(...cur.art, 'mate') : solo ? '' : bird(b.id, b.id === 'mandarin' ? 'f' : mateOf(b), 'mate')}</div>
+  show(`<section class="case win" data-place="${b.place}"><div class="stage">${scene(b.place)}${bird(b.id, male)}${cur.art ? bird(...cur.art, 'mate') : solo ? '' : bird(b.id, b.id === 'mandarin' ? 'f' : mateOf(b), 'mate')}${callBtn(b.id, '<span>Call</span>', 'round')}</div>
     <div class="play"><h2>${title}</h2>${starRow(stars)}${stars < 3 ? `<p class="tip">${[misses && 'swipe without a mistake', !clean && 'get the answer first time'].filter(Boolean).join(' and ').replace(/^./, x => x.toUpperCase())} for more stars</p>` : ''}<p class="fact">${cur.fact}</p>
     <div class="reward">${plume(cur)}<p><b>${old ? '' : '+1 feather, '}+${earn} seeds</b>${clean && S.streak > 1 ? `${S.streak} right first time in a row!` : `“${any(self().win)}”`}</p></div>
-    ${callBtn(b.id, `Hear ${b.name}’s call`)}
     <div class="foot"><button class="main" id="on">${loot.length ? 'Open your reward' : c ? 'Next client' : 'Keep going'}</button><button class="quiet" id="off">${loot.length ? '&nbsp;' : `Back to the path`}</button></div></div></section>`, 'case', true, () => place(b.place));
   burst(18); say(title + ' ' + cur.fact); if (clean && S.streak > 2) pop(`${S.streak} in a row!`);
   $('#on').onclick = () => { if (loot.length) nextLoot(() => place(b.place)); else c ? play(c.id) : place(b.place); };
@@ -507,15 +531,15 @@ function youPage() {
     <p>Best streak ${S.best}. ${starSum()} of ${CASES.length * 3} stars. ${s(S.matches, 'match').replace('matchs', 'matches')} made. Speed dating best ${S.speed}. ${s(S.days, 'day')} visited.</p>
     <h3 style="font-size:26px;margin-bottom:8px">Wardrobe</h3><div class="gifts">${HATS.map(([id, t, cost]) => { const own = S.hats.includes(id), on = S.hat === id; return `<article class="gift${on ? ' on' : ''}">${hatIcon(id)}<b>${t}</b><button class="main" data-hat="${id}"${!own && S.seeds < cost ? ' disabled style="opacity:.45"' : ''}>${on ? 'Take off' : own ? 'Wear it' : `${cost} seeds`}</button></article>`; }).join('')}</div>
     <h3 style="font-size:26px;margin:20px auto 0">Personality</h3><div class="selves" style="max-width:1100px">${SELVES.map(x => `<button class="self" data-self="${x.id}" aria-pressed="${x.id === S.self}">${hero(x.c, '')}<span><b>${x.name}</b>${x.power}</span></button>`).join('')}</div>
-    <button class="main" id="sound">${S.sound ? 'Turn sound off' : 'Turn sound on'}</button><button class="quiet" id="how">How to play</button><button class="quiet" data-go="credits">Bird call credits</button><button class="quiet" id="reset">Start again from the beginning</button></section>`, 'you');
+    ${appBtn().replace('quiet', 'main')}<button class="main" id="sound">${S.sound ? 'Turn sound off' : 'Turn sound on'}</button><button class="quiet" id="how">How to play</button><button class="quiet" id="tale">Watch the story again</button><button class="quiet" data-go="credits">Bird call credits</button><button class="quiet" id="reset">Start again from the beginning</button></section>`, 'you');
   view.onclick = null;
   $('#sound').onclick = e => { S.sound = !S.sound; save(); e.target.textContent = S.sound ? 'Turn sound off' : 'Turn sound on'; good(); };
   let sure; $('#reset').onclick = e => { if (!sure) { sure = true; e.target.textContent = 'Really lose everything? Tap again to confirm'; return; } S = structuredClone(FRESH); save(); intro(); };
-  $('#how').onclick = () => intro(youPage);
+  $('#how').onclick = howTo; $('#tale').onclick = () => intro(youPage);
 }
 
 /* ---------- wiring ---------- */
-const GO = { ears, credits, map, games, album, you: youPage, quiz, rush, hatch, letter: () => letter() };
+const GO = { install, ears, credits, map, games, album, you: youPage, quiz, rush, hatch, letter: () => letter() };
 $('#home').onclick = () => map(); $('#back').onclick = () => goBack && goBack();
 document.addEventListener('click', e => {
   const t = k => { const x = e.target.closest(`[data-${k}]`); return x && !x.disabled && x.dataset[k]; }; let v;

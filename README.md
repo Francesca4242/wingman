@@ -32,6 +32,9 @@ Open `index.html` in a browser. There is nothing to install or build. Pushing to
 | `birds-art.js` | Drawings of everything (SVG) |
 | `game.js` | The game itself |
 | `style.css` | How it looks |
+| `app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | Make it install and behave like a phone app |
+
+When you change any file, bump the `?v=` numbers in `index.html` so phones fetch the new version.
 
 ## Where some of the facts come from
 
