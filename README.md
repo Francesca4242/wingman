@@ -6,11 +6,13 @@ You are the wingman at a struggling dating agency for birds, run by a pigeon cal
 
 ## What's in it
 
-- 5 places, 20 birds, and a five-chapter love story for each one: 100 chapters, 100 facts
+- 6 places, 23 birds, and a five-chapter love story for each one: 115 chapters, 115 facts
 - The map follows Percy's trail and only shows the places you've reached, plus the next one
 - Five ways to find a match, which change from level to level: swiping, planning a date, party pairs, mystery texts, and flip and match. All but swiping can also be played from the Games tab
 - When swiping, you go through dating profiles to find a match for each client. Some are blind dates, and some are catfish: the right photo with another bird's life story
 - Then help with what happens next, in 8 activities: give advice, true or nonsense, spot the bird, catch, dance, guess the number, put it in order, and find the cuckoo's egg
+- An Install button puts it on a phone or computer as an app. It works offline, bird calls included
+- Presents with a joke from Peg on every fifth level
 - Real bird calls: voice notes on blind dates, a play button for each bird, and a "Who's calling?" listening game
 - Peg and Percy's story, told in 10 letters that arrive as you collect feathers
 - Feathers, presents, a love tree of happy couples, and 30 egg cards with a bonus fact each
@@ -36,7 +38,7 @@ Open `index.html` in a browser. There is nothing to install or build. Pushing to
 | `style.css` | How it looks |
 | `app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | Make it install and behave like a phone app |
 
-When you change any file, bump the `?v=` numbers in `index.html` so phones fetch the new version.
+When you change any file, bump the `?v=` numbers in `index.html` so phones fetch the new version. If you add a file or a bird call, add it to the list in `sw.js` too, so it works offline.
 
 ## Where some of the facts come from
 
@@ -66,6 +68,9 @@ When you change any file, bump the `?v=` numbers in `index.html` so phones fetch
 - Jackdaws: [voting](https://www.eurekalert.org/news-releases/952891), [dangerous people](https://pmc.ncbi.nlm.nih.gov/articles/PMC6774944)
 - Puffin beaks under UV: [University of Nottingham](https://www.nottingham.ac.uk/news/pressreleases/2019/jan/puffin-bills-%27glow%27-under-uv-light-study-discovers.aspx)
 - Long-tailed tits and family calls: [Sharp and others, 2005](https://www.nature.com/articles/nature03522)
+- Emperor penguins: [Australian Antarctic Programme](https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/breeding-cycle/), [Animal Diversity Web](https://animaldiversity.org/accounts/Aptenodytes_forsteri/)
+- Adélie penguins: [Australian Antarctic Programme](https://www.antarctica.gov.au/about-antarctica/animals/penguins/adelie-penguin/), [Ballard and others, 2010, on migration](https://esajournals.onlinelibrary.wiley.com/doi/10.1890/09-0688.1)
+- Snow petrels: [New Zealand Birds Online](https://www.nzbirdsonline.org.nz/species/snow-petrel), [foraging ranges and stomach oil](https://link.springer.com/article/10.1186/s40462-025-00609-7)
 
 Some smaller facts, and the egg cards, were written from general knowledge and have not been individually checked against a source.
 
@@ -90,6 +95,10 @@ All from iNaturalist, trimmed, filtered and volume-matched. Most are CC0 or CC B
 - `flamingo1.mp3`: Christoph Moning, CC-BY, https://www.inaturalist.org/observations/278338397
 - `flamingo2.mp3`: Stuart Fisher, CC-BY, https://www.inaturalist.org/observations/71450526
 - `puffin1.mp3`: Steve Lawson, CC-BY, https://www.inaturalist.org/observations/167903634
+- `emperor1.mp3`: steve b, CC0, https://www.inaturalist.org/observations/200575498
+- `emperor2.mp3`: steve b, CC0, https://www.inaturalist.org/observations/420633081
+- `adelie1.mp3`: steve b, CC0, https://www.inaturalist.org/observations/107788518
+- `adelie2.mp3`: steve b, CC0, https://www.inaturalist.org/observations/107788518
 - `gentoo1.mp3`: steve b, CC0, https://www.inaturalist.org/observations/107779876
 - `gentoo2.mp3`: steve b, CC0, https://www.inaturalist.org/observations/420536335
 - `booby1.mp3`: lauraelenawicochea, CC-BY-NC, https://www.inaturalist.org/observations/18848231

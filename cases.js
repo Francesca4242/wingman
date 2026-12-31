@@ -324,7 +324,7 @@ const BIRDS = [
         fact: 'Pufflings leave at night, when hungry gulls are less likely to spot them. They go alone and may not have chicks of their own until they are about five.',
         clue: 'Whose babies slip out of a burrow at night and head to sea alone?' }] },
 
-  { id: 'gentoo', place: 'islands', name: 'Gary', species: 'Gentoo penguin', home: 'Antarctica and nearby islands', c: ['#262b38', '#f5812a'],
+  { id: 'gentoo', place: 'antarctica', name: 'Gary', species: 'Gentoo penguin', home: 'Antarctica and nearby islands', c: ['#262b38', '#f5812a'],
     present: ['pebble', 'A really good pebble', 'Gary says it is his second best one. He is keeping the best one.'],
     cases: [
       { k: 0, stage: 'Flirting', type: 'pick', say: 'She looked at me. What do I DO?', setup: 'Gary has spotted someone special across the colony. He has one chance to impress her.',
@@ -403,6 +403,85 @@ const BIRDS = [
           { t: 'One every week', why: 'You may be thinking of a chicken.' }],
         fact: 'A pair lays just one egg a year and spends months raising the chick in turns. One wild Laysan albatross, Wisdom, was still laying at about 74 years old.',
         clue: 'Which bird lays one egg a year, and can still be a mum in her seventies?' }] },
+
+  { id: 'emperor', place: 'antarctica', name: 'Monty', species: 'Emperor penguin', home: 'The sea ice around Antarctica', c: ['#20242f', '#ffc52e'],
+    present: ['snowball', 'A snowball', 'He kept it warm on his feet for you. It is now mostly water.'],
+    cases: [
+      { k: 0, stage: 'First date', type: 'pick', say: 'There are 5,000 of us. We look IDENTICAL.', setup: 'Monty has met someone wonderful, and she’s popped off for a fish. How will she ever find him again?',
+        opts: [
+          { t: 'Sing. She’ll know his voice', ok: 1 },
+          { t: 'Wear a name badge', why: 'Nowhere to pin it. Also, she can’t read.' },
+          { t: 'Stand by the big snowy bit', why: 'It’s all the big snowy bit, Monty.' }],
+        fact: 'Every emperor penguin has its own call. They make two notes at once, one from each side of the voice box, and partners can pick each other out in a crowd of thousands.',
+        clue: 'Which bird finds its partner among thousands of lookalikes by voice?' },
+      { k: 1, stage: 'The egg', type: 'order', say: 'She’s passing me the egg. Don’t drop it!', setup: 'It’s far below freezing and the egg can’t touch the ice for long. No pressure.', ask: 'How do you hand over an egg? Tap in order.',
+        steps: ['Stand toe to toe', 'Egg rolls off mum’s feet', 'Dad scoops it onto his', 'Cover it with his tummy'],
+        fact: 'The mum hands her only egg to the dad, then heads to sea for about two months to feed. The swap is tricky, and some pairs lose their egg on the ice.',
+        clue: 'Who passes a single egg from mum’s feet to dad’s feet on the ice?' },
+      { k: 2, stage: 'Eggs', type: 'guess', say: 'I’ve got the egg. I’m not moving.', setup: 'Monty has an egg on his feet, no dinner, and it’s the middle of winter.', ask: 'How many days does he sit it out?', min: 5, max: 120, step: 1, ans: 65, tol: 12, unit: 'days',
+        fact: 'About 65 days. Add the time before the egg came and dads can go without food for around 115 days, losing close to half their weight. Somebody get this bird a sandwich.',
+        clue: 'Which dad holds the egg on his feet for about 65 winter days without eating?' },
+      { k: 3, stage: 'Winter', type: 'myth', say: 'I’m stuck on the edge. It’s FREEZING.', setup: 'The dads are in a huge huddle. Monty has drawn the short straw.', claim: 'The huddle keeps shuffling, so everyone gets a turn in the warm middle.', ans: 1,
+        fact: 'True! The huddle moves in tiny steps, so nobody is stuck on the outside for long. Huddling can cut the heat each bird loses by about half.',
+        clue: 'Whose dads shuffle around a giant huddle to share the warm middle?' },
+      { k: 4, stage: 'Raising chicks', type: 'pick', say: 'It’s hatched! And I’ve got NO food.', setup: 'Mum’s still walking back with dinner. Monty hasn’t eaten for months, and the chick is hungry now.',
+        opts: [
+          { t: 'Make a milky snack in his throat', ok: 1 },
+          { t: 'Give it some snow', why: 'Cold, crunchy and no use at all.' },
+          { t: 'Go fishing with the chick', why: 'It can’t swim yet, and the sea may be a very long walk away.' }],
+        fact: 'A starving emperor dad can still make a milky food in his throat, enough to keep the chick going for about a week until mum gets back.',
+        clue: 'Which hungry dad feeds his new chick a milky snack from his throat?' }] },
+
+  { id: 'adelie', place: 'antarctica', name: 'Adele', species: 'Adélie penguin', home: 'Coasts all around Antarctica', c: ['#20242f', '#e9eef5'],
+    present: ['pebble', 'Somebody else’s pebble', 'Don’t ask where Adele got it. Put it in your pocket and keep walking.'],
+    cases: [
+      { k: 0, stage: 'Flirting', type: 'pick', say: 'He looked at the sky and SCREAMED.', setup: 'He also flapped his flippers a lot. Adele isn’t sure if this is a good sign.',
+        opts: [
+          { t: 'He fancies you!', ok: 1 },
+          { t: 'He’s got a fishbone stuck', why: 'He’d be coughing, not flapping.' },
+          { t: 'He’s seen a plane', why: 'Not many of those about, Adele.' }],
+        fact: 'It’s called the ecstatic display. A male points his beak at the sky, beats his flippers and calls out to tell females that he’s got a nest and he’s single.',
+        clue: 'Whose males point at the sky, flap and shout in an “ecstatic display”?' },
+      { k: 1, stage: 'Going steady', type: 'dance', say: 'He’s back! Let’s do our hello.', setup: 'He’s been at sea for days. An Adélie reunion is loud, wobbly and very sweet.',
+        moves: [['Point at sky', 'rise'], ['Wave head', 'shake'], ['Bow', 'dive'], ['Turn', 'spin']],
+        fact: 'When a pair meet at the nest they face each other, wave their heads and call together at the top of their voices. It helps them to recognise each other and stay close.',
+        clue: 'Which small black and white penguins greet each other with head waving and shouting?' },
+      { k: 2, stage: 'Nesting', type: 'guess', say: 'I need the loo. But I can’t leave the eggs!', setup: 'There’s only one thing for it. Adele turns round, lifts her tail and takes aim.', ask: 'How far can she poo from the nest?', min: 1, max: 150, step: 1, ans: 40, tol: 12, unit: 'cm',
+        fact: 'About 40 cm! Scientists really did work out the pressure needed. It keeps the nest clean without leaving the eggs, but it’s bad luck for the neighbours.',
+        clue: 'Who can shoot poo 40 cm to keep the nest clean?' },
+      { k: 3, stage: 'Raising chicks', type: 'pick', say: 'We both need to fish. Who’ll babysit?', setup: 'The chicks are three weeks old and eating for ten. One parent can’t keep up any more.',
+        opts: [
+          { t: 'Leave them in the chick nursery', ok: 1 },
+          { t: 'Ask a skua to watch them', why: 'Skuas EAT chicks! Worst babysitter in Antarctica.' },
+          { t: 'Take them out to sea', why: 'They’re still wearing fluff. They’d soak it all up.' }],
+        fact: 'Adélie chicks gather in big groups called crèches, which keep them warmer and safer while both parents go fishing.',
+        clue: 'Whose chicks wait in a big crèche while both parents go fishing?' },
+      { k: 4, stage: 'Leaving home', type: 'guess', say: 'Winter’s coming. I’m off on a trip.', setup: 'It’s getting dark at the colony, and Adele needs some daylight to live by. She can’t fly, so it’ll take a while.', ask: 'What’s the longest round trip on record?', min: 500, max: 30000, step: 100, ans: 17600, tol: 4000, unit: 'km',
+        fact: 'One Adélie from the Ross Sea travelled 17,600 km in a year, partly by riding on drifting ice. The average was over 12,000 km. That’s a long way on little legs.',
+        clue: 'Which bird travelled 17,600 km in a year without being able to fly?' }] },
+
+  { id: 'petrel', place: 'antarctica', name: 'Crystal', species: 'Snow petrel', home: 'Antarctica and its icy islands', c: ['#f7fbff', '#9fb6cc'],
+    present: ['whitefeather', 'A perfect white feather', 'Crystal dropped it on the snow. It took her two hours to find it again.'],
+    cases: [
+      { k: 0, stage: 'Trouble!', type: 'pick', say: 'Someone’s after our nest!', setup: 'A rival has turned up at Crystal’s front door. She looks sweet. She is not sweet.',
+        opts: [
+          { t: 'Spit stinky oil all over them', ok: 1 },
+          { t: 'Offer them the spare room', why: 'It’s a crack in a rock. There isn’t a spare room.' },
+          { t: 'Hide in the snow', why: 'Great camouflage, but then they’d get the nest.' }],
+        fact: 'Snow petrels spit foul-smelling stomach oil at rivals and at hungry skuas. It can shoot a metre or more. Never judge a bird by its lovely white feathers.',
+        clue: 'Which pure white bird spits stinky oil at its rivals?' },
+      { k: 1, stage: 'Nesting', type: 'guess', say: 'I’ve found a place. It’s a bit remote.', setup: 'It’s a crack in a rock on a mountain poking up through the ice. Lovely views. No shops.', ask: 'How far from the sea do some of them nest?', min: 1, max: 1000, step: 1, ans: 400, tol: 110, unit: 'km',
+        fact: 'Some nest as far as about 400 km inland, on mountain tops that stick out of the ice. Every meal means flying all the way to the sea and back.',
+        clue: 'Which seabird can nest hundreds of kilometres from the sea on icy mountains?' },
+      { k: 2, stage: 'Dinner', type: 'catch', say: 'My turn to get dinner. Back in a few days!', setup: 'It’s a long flight to the gaps in the sea ice, so Crystal wants to come home full.', ask: 'Tap the seafood', good: ['fish', 'squid'], bad: ['snowball', 'pebble'],
+        fact: 'Snow petrels eat fish, krill and squid from the gaps between the ice. The parents take turns, with one keeping the single egg or chick company while the other feeds.',
+        clue: 'Which white bird hunts for fish, krill and squid in gaps in the sea ice?' },
+      { k: 3, stage: 'Leaving home', type: 'myth', say: 'I want to see the world. The very bottom bit.', setup: 'Crystal fancies a romantic trip somewhere really quiet.', claim: 'Snow petrels have been seen at the South Pole.', ans: 1,
+        fact: 'True! Only three kinds of bird have been seen there, and the snow petrel is one of them. There’s nothing for them to eat, so nobody stays long.',
+        clue: 'Which small white bird has been seen at the South Pole?' },
+      { k: 4, stage: 'Family history', type: 'myth', say: 'Scientists want to see Grandma’s sick.', setup: 'There’s a thick crust of old spit around the family nest. Crystal is a bit embarrassed.', claim: 'Old petrel spit helps scientists learn about the climate long ago.', ans: 1,
+        fact: 'It’s true. In the cold, spat-out oil builds up in layers that can be more than 50,000 years old. They hold clues about what the birds ate and where the sea ice was.',
+        clue: 'Whose ancient layers of spit help scientists study the climate?' }] },
 
   { id: 'manakin', place: 'forest', name: 'Mikey', species: 'Red-capped manakin', home: 'Rainforests from Mexico to Ecuador', c: ['#ee2f2a', '#23232b'],
     present: ['redberry', 'A rainforest berry', 'He moonwalked it over to you.'],
@@ -573,8 +652,9 @@ const PLACES = [
   { id: 'village', name: 'The Village', need: 0, hi: 'This is where Percy went missing. Let’s ask the locals.' },
   { id: 'river', name: 'Rivers and Lakes', need: 6, hi: 'A swift saw a lost pigeon flying towards the water. After him!' },
   { id: 'islands', name: 'Out at Sea', need: 16, hi: 'A grebe says Percy followed the river all the way to the sea.' },
-  { id: 'forest', name: 'Far-off Forests', need: 30, hi: 'An albatross saw Percy heading for the rainforests.' },
-  { id: 'bush', name: 'Australia', need: 45, hi: 'A hornbill heard that Percy is in Australia. How did he get there?' }
+  { id: 'antarctica', name: 'Antarctica', need: 26, hi: 'A puffin heard he hitched a ride on a ship going south. Much too far south.' },
+  { id: 'forest', name: 'Far-off Forests', need: 40, hi: 'He warmed up fast. An albatross saw him heading for the rainforests.' },
+  { id: 'bush', name: 'Australia', need: 54, hi: 'A hornbill heard that Percy is in Australia. How did he get there?' }
 ];
 
 // Planning a date: where to go, what to eat and the big romantic move. The second word in each pair
@@ -591,6 +671,9 @@ const DATES = {
   mandarin: [['A tree hole near a pond', 'water'], ['Acorns and water plants', 'fruit bug'], ['Show off some orange sails', 'show']],
   flamingo: [['A warm, salty lagoon', 'water'], ['Tiny shrimps, sieved upside down', 'fish'], ['Join a huge group dance', 'dance']],
   puffin: [['A burrow on a clifftop', 'sea'], ['Sand eels, ten at a time', 'fish'], ['Rub beaks', 'touch']],
+  emperor: [['A packed huddle on the sea ice', 'sea'], ['Fish, squid and krill, after a deep dive', 'fish'], ['Sing in two notes at once', 'sing']],
+  adelie: [['A stony slope with a view of icebergs', 'sea'], ['Krill, krill and a bit of fish', 'fish'], ['Point at the sky and shout', 'sing boom dance']],
+  petrel: [['A crack in an icy mountain', 'sea'], ['Seafood from gaps in the ice', 'fish'], ['Swoop past the cliffs together', 'sky']],
   gentoo: [['A pebbly beach near Antarctica', 'sea'], ['Krill and fish', 'fish'], ['Give a really nice pebble', 'gift']],
   booby: [['A hot, rocky island in the Pacific', 'sea'], ['Sardines, after a big dive', 'fish'], ['Lift up some very blue feet', 'dance show']],
   albatross: [['A grassy island in the Pacific', 'sea'], ['Squid', 'fish'], ['Do a dance you’ve practised for years', 'dance']],
@@ -602,7 +685,26 @@ const DATES = {
   emu: [['Wide open grassland', 'land'], ['Plants, seeds and big insects', 'fruit bug'], ['Boom from a pouch in the neck', 'boom']]
 };
 
-const RANKS = [[0, 'Egg'], [3, 'Hatchling'], [8, 'Nestling'], [15, 'Fledgling'], [25, 'Wingman'], [40, 'Super wingman'], [55, 'Heart mender'], [70, 'Cupid'], [85, 'Love guru'], [100, 'Legend of love']];
+// Peg's jokes, one in each present you find on the path.
+const JOKES = [
+  'Why do owls get invited to every party? They’re a hoot.',
+  'I went on a date with a duck once. He left me with the bill.',
+  'What do you call two birds in love? Tweethearts.',
+  'My friend dated a woodpecker. Lovely chap, but the knock-knock jokes!',
+  'What’s a penguin’s favourite relative? Aunt Arctica.',
+  'Never tell a parrot a secret. Never tell a jackdaw your PIN.',
+  'Why did the pigeon break up with the seagull? He was only there for the chips.',
+  'I asked a flamingo out. She said she’d need to put her other foot down first.',
+  'What do you give a poorly bird? Tweetment.',
+  'Where do birds go for coffee on a first date? The nest-café.',
+  'I told the swift to settle down. He took it very badly.',
+  'Why are herons such bad dates? They just stand there.',
+  'I like my dates how I like my nests. Slightly messy and full of sticks.',
+  'What’s a puffin’s favourite film? Anything with a good beak-ginning.',
+  'Percy once wrote me a poem. It was mostly coo.'
+];
+
+const RANKS = [[0, 'Egg'], [3, 'Hatchling'], [8, 'Nestling'], [15, 'Fledgling'], [25, 'Wingman'], [40, 'Super wingman'], [55, 'Heart mender'], [75, 'Cupid'], [95, 'Love guru'], [115, 'Legend of love']];
 
 // Who you play as. `power` is explained to the player, and game.js makes it work.
 const SELVES = [
@@ -619,13 +721,13 @@ const LETTERS = [
   [2, 'Dearest Peg', 'I am alive! I know I said I was only popping out to deliver one love letter. That was three years ago. I took a wrong turn at a roundabout, and I have been following roads ever since. Pigeons do that, you know. It usually works.', 'Homing pigeons often follow roads and railways to find their way.'],
   [8, 'My Peg', 'I met a swift who flew past eleven times shouting directions. I caught “left”, “right” and “wheeeee”. I think I am going south. A robin told me you’ve hired help. I’m so glad. You always tried to do everything alone.', 'Pigeons can use the position of the sun as a compass.'],
   [16, 'Dear Peg', 'I followed a river and it went the wrong way, as rivers do. A grebe let me rest on her raft. She asked if I had someone at home. I talked about you until she fell asleep.', 'Pigeon pairs usually stay together, and share the nest and the chicks.'],
-  [25, 'Peg, my love', 'It is COLD. There are penguins. One gave me a pebble and I didn’t know what to say, so I gave him a pebble back. We may be engaged. Please come and get me.', 'Rock pigeons are the wild ancestors of city pigeons. They nest on cliffs.'],
-  [35, 'Dearest Peg', 'I crossed an ocean on a ship’s railing next to an albatross. She waited eight years to find the right partner. I had you by the time I was one. I didn’t know how lucky I was.', 'Pigeons can start a family before they are a year old.'],
-  [46, 'Peg', 'My compass is wonky. I turn round and round, and still can’t feel which way is home. A manakin tried to cheer me up with a dance. I did the moonwalk, Peg. I fell off the branch.', 'Pigeons seem to sense Earth’s magnetic field, but scientists still argue about how.'],
-  [58, 'My dear Peg', 'A hornbill has told me his wife trusts him with every single meal. I thought about the day we met on the station roof, and you gave me half your chip. That was trust.', 'Pigeon parents both make “crop milk” for their chicks, like flamingos do.'],
-  [72, 'Peg!', 'Every bird I meet has heard of your agency. A bowerbird has your address in blue. An emu cried on me. They all point the same way, and for the first time in years I think I can feel it too.', 'Pigeons can find home from hundreds of kilometres away.'],
-  [86, 'Nearly, Peg', 'I can smell chips. I can hear the 7.42 to Paddington. I’ve practised what I’m going to say, and it’s mostly “sorry”. Don’t tidy up.', 'Smell helps pigeons find their way. They seem to learn the scents carried on the wind.'],
-  [100, 'Peg', 'Look up.', 'And there he was, on the roof, with half a chip. You helped twenty birds find love, and they brought Percy home. Peg has never been so happy. She says the agency is staying open, and so are you.']
+  [28, 'Peg, my love', 'It is COLD. There are penguins. One gave me a pebble and I didn’t know what to say, so I gave him a pebble back. We may be engaged. Please come and get me.', 'Rock pigeons are the wild ancestors of city pigeons. They nest on cliffs.'],
+  [40, 'Dearest Peg', 'I crossed an ocean on a ship’s railing next to an albatross. She waited eight years to find the right partner. I had you by the time I was one. I didn’t know how lucky I was.', 'Pigeons can start a family before they are a year old.'],
+  [54, 'Peg', 'My compass is wonky. I turn round and round, and still can’t feel which way is home. A manakin tried to cheer me up with a dance. I did the moonwalk, Peg. I fell off the branch.', 'Pigeons seem to sense Earth’s magnetic field, but scientists still argue about how.'],
+  [67, 'My dear Peg', 'A hornbill has told me his wife trusts him with every single meal. I thought about the day we met on the station roof, and you gave me half your chip. That was trust.', 'Pigeon parents both make “crop milk” for their chicks, like flamingos do.'],
+  [83, 'Peg!', 'Every bird I meet has heard of your agency. A bowerbird has your address in blue. An emu cried on me. They all point the same way, and for the first time in years I think I can feel it too.', 'Pigeons can find home from hundreds of kilometres away.'],
+  [99, 'Nearly, Peg', 'I can smell chips. I can hear the 7.42 to Paddington. I’ve practised what I’m going to say, and it’s mostly “sorry”. Don’t tidy up.', 'Smell helps pigeons find their way. They seem to learn the scents carried on the wind.'],
+  [115, 'Peg', 'Look up.', 'And there he was, on the roof, with half a chip. You helped twenty-three birds find love, and they brought Percy home. Peg has never been so happy. She says the agency is staying open, and so are you.']
 ];
 
 // One a day, plus prizes. Each egg hatches into a card.
@@ -642,7 +744,7 @@ const EGGS = [
   ['Eagle owl', 'Can’t move its eyes, so it turns its head instead. Owls can turn as far as 270 degrees.'],
   ['Clark’s nutcracker', 'Hides tens of thousands of seeds each autumn, and remembers where most of them are.'],
   ['Hoatzin', 'Chicks have claws on their wings and use them to climb back up to the nest.'],
-  ['Emperor penguin', 'Dads balance the egg on their feet for about two months through the Antarctic winter.'],
+  ['King penguin', 'The chicks are so brown and fluffy that early explorers thought they were a different bird.'],
   ['Sociable weaver', 'Builds giant shared nests that hold hundreds of birds and can last for decades.'],
   ['Tailorbird', 'Sews leaves together with plant fibre or spider silk to make a cradle for its nest.'],
   ['Malleefowl', 'Buries its eggs in a huge compost heap. Dad checks the temperature with his beak.'],
@@ -676,6 +778,9 @@ const BIOS = {
   mandarin: ['I have orange sails and a green crest. You’re welcome.', 'I usually leave before the eggs hatch. Just being honest.', 'Our ducklings will jump out of a tree. They’ll be fine.', 'My great-grandparents escaped from a bird collection.', 'I lose my orange sails when I moult. Love me anyway.'],
   flamingo: ['I dance in a huge group and I’ve got all the moves.', 'I was grey until I was about three.', 'I rub coloured oil on my feathers. Yes, it’s make-up.', 'My crop milk is bright red.', '~I build my nest out of mud. One egg only.'],
   puffin: ['My beak lights up under UV light.', 'My beak is only this colourful in the breeding season.', 'I say hello by rubbing beaks.', 'I can carry ten fish at once without dropping one.', '~I left home alone, in the dark.'],
+  emperor: ['I’ll know your voice, even in a crowd of thousands.', 'I kept an egg on my feet for two months.', 'I love a cuddle. With several hundred mates.', 'I lost nearly half my weight looking after our egg.', '~I can sing two notes at once.'],
+  adelie: ['I can poo 40 cm without leaving the nest.', 'I once travelled 17,600 km in a year. On foot and flipper.', 'I drop the kids at a giant chick nursery.', 'I say hello by waving my head and shouting.', '~I need a bit of daylight, even in winter.'],
+  petrel: ['Upset me and I’ll spit stinky oil at you.', 'I’m white all over with a neat black beak.', 'I nest on a mountain, 400 km from the sea.', 'Scientists study my grandma’s old spit.', '~I’ve got family who’ve seen the South Pole.'],
   gentoo: ['The way to my heart is a nice pebble.', 'I swim faster than any other penguin.', 'I may have stolen stones from next door’s nest.', '~I make my chicks chase me for their dinner.', '~The eggs take about 35 days. We’ll take turns.'],
   booby: ['Show me your feet. The bluer, the better.', 'I keep my eggs warm with my feet.', 'I dive into the sea from 25 metres up.', 'I honk. You whistle. It works.', '~I’m bigger than you, and that’s how I like it.'],
   albatross: ['My wings are two metres across.', 'I practised my dance for years before I found anyone.', '~One egg a year. I’m not in a hurry.', 'I glide over the ocean for hours with hardly a flap.', '~I didn’t have kids until I was about eight.'],
@@ -701,6 +806,8 @@ const CALLS = {
   mandarin: { say: 'A rising “zip” of a whistle. No quack', by: [['Andrew Skotnicki', 'cc-by', 'https://www.inaturalist.org/observations/338606706']] },
   flamingo: { say: 'Honking, a lot like geese', by: [['Christoph Moning', 'cc-by', 'https://www.inaturalist.org/observations/278338397'], ['Stuart Fisher', 'cc-by', 'https://www.inaturalist.org/observations/71450526']] },
   puffin: { say: 'A low, groaning creak, like an old door', by: [['Steve Lawson', 'cc-by', 'https://www.inaturalist.org/observations/167903634']] },
+  emperor: { say: 'A buzzing trumpet, with two notes at once', by: [['steve b', 'cc0', 'https://www.inaturalist.org/observations/200575498'], ['steve b', 'cc0', 'https://www.inaturalist.org/observations/420633081']] },
+  adelie: { say: 'A harsh, rattling squabble', by: [['steve b', 'cc0', 'https://www.inaturalist.org/observations/107788518'], ['steve b', 'cc0', 'https://www.inaturalist.org/observations/107788518']] },
   gentoo: { say: 'A bray, just like a donkey', by: [['steve b', 'cc0', 'https://www.inaturalist.org/observations/107779876'], ['steve b', 'cc0', 'https://www.inaturalist.org/observations/420536335']] },
   booby: { say: 'Hoarse calls in a row. Females honk, males whistle', by: [['lauraelenawicochea', 'cc-by-nc', 'https://www.inaturalist.org/observations/18848231']] },
   albatross: { say: 'A quick, whinnying chatter', by: [['Damien Wallace', 'cc0', 'https://www.inaturalist.org/observations/327563613']] },

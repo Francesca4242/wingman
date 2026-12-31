@@ -8,7 +8,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const any = a => a[Math.random() * a.length | 0];
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 // "European robin" keeps its capital, "Barn owl" becomes "barn owl" in the middle of a sentence.
-const low = t => /^(European|Atlantic|Laysan)/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
+const low = t => /^(European|Atlantic|Laysan|Adélie)/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
 const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const heart = (f = '#e0245e') => `<svg class="heart" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C4 24 0 16 2 9C5 0 16 0 20 8C24 0 35 0 38 9C40 16 36 24 20 35Z" fill="${f}"/></svg>`;
 const SEED = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1C22 12 24 22 19 28C15 32 9 32 5 28C0 22 2 12 12 1Z" fill="#ffd23a"/><path d="M12 7V25M7 14V24M17 14V24" stroke="#a86a00" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -21,7 +21,8 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const count = o => CASES.filter(c => o[c.id]).length;
 const got = b => b.cases.filter(c => S.solved[c.id]).length;
 const next = b => b.cases.find(c => !S.solved[c.id]);
-const isOpen = p => count(S.solved) >= p.need;
+// Once you've been somewhere it stays open, even if the map changes later.
+const isOpen = p => count(S.solved) >= p.need || !!S.seen[p.id];
 const at = id => BIRDS.filter(b => b.place === id);
 const met = () => BIRDS.filter(b => got(b) || isOpen(PLACES.find(p => p.id === b.place)));
 const rank = () => { const n = count(S.solved); let i = RANKS.length - 1; while (RANKS[i][0] > n) i--; return i; };
@@ -106,8 +107,10 @@ function shell() {
 }
 
 /* ---------- start: what the game is, then choose who you are ---------- */
-const appBtn = () => APP.phone() && !APP.installed() ? '<button class="quiet" data-go="install">Add to my home screen</button>' : '';
-async function install(e) { const t = await APP.install(); if (t) { const o = document.createElement('div'); o.className = 'over fixed'; o.innerHTML = `<div class="sheet"><h2>Make it an app</h2><p>${t}</p><p>Then open Wingman from its own icon. It fills the whole screen.</p><button class="main">Got it</button></div>`; document.body.append(o); o.onclick = () => o.remove(); } }
+const appBtn = () => APP.can() ? '<button class="quiet" data-go="install">Install the app</button>' : '';
+const appBar = () => APP.can() && count(S.solved) && !S.noapp ? '<div class="getapp"><img src="icons/icon-192.png" alt=""><span><b>Get the Wingman app</b>Free, and works offline</span><button class="get" data-go="install">Install</button><button class="shut" data-go="noapp" aria-label="Not now">✕</button></div>' : '';
+const noapp = () => { S.noapp = 1; save(); map(); };
+async function install(e) { const t = await APP.install(); if (t) { const o = document.createElement('div'); o.className = 'over fixed'; o.innerHTML = `<div class="sheet"><h2>Get the app</h2><p>${t}</p><p>Then open Wingman from its own icon. It fills the whole screen and works offline.</p><button class="main">Got it</button></div>`; document.body.append(o); o.onclick = () => o.remove(); } }
 // The opening story: one picture and one idea per screen.
 const TALE = [
   { at: 'village', art: () => `${bird('pigeon', '', 'big idle')}${heart()}${bird('pigeon', 'm', 'big mate')}`, h: 'Meet Peg and Percy', p: 'Two pigeons, madly in love. Everyone in the village was sick of hearing about it.' },
@@ -146,10 +149,10 @@ function map() {
   newDay();
   const n = count(S.solved), L = LETTERS[S.letters], from = S.letters ? LETTERS[S.letters - 1][0] : 0;
   const peg = unread() ? `<button class="peg new" data-go="letter">${thing('letter')}<div><b>A letter from Percy!</b>Tap to open it</div></button>`
-    : L ? `<div class="peg">${bird('pigeon', '', 'idle')}<div><b>${n ? `${s(L[0] - n, 'more feather')} until we hear from Percy` : `Birds in the Village need you, ${esc(S.name)}!`}</b><div class="bar"><i style="width:${(n - from) / (L[0] - from) * 100}%"></i></div></div></div>`
+    : L ? `<div class="peg">${bird('pigeon', '', 'idle')}<div><b>${n ? `${s(L[0] - n, 'more feather')} until we hear from Percy` : `Birds in the Village need you, ${esc(S.name)}!`}</b><div class="bar"><i style="width:${Math.max(3, (n - from) / (L[0] - from) * 100)}%"></i></div></div></div>`
       : `<div class="peg">${bird('pigeon', '', 'idle')}${bird('pigeon', 'm', 'idle')}<div><b>Percy’s home! ${count(S.gold)} of ${CASES.length} feathers are gold.</b>Can you turn them all?</div></div>`;
   const near = PLACES.filter((p, i) => !i || isOpen(p) || isOpen(PLACES[i - 1])), more = PLACES.length - near.length;
-  show(`<section class="map">${peg}${near.map((p, i) => {
+  show(`<section class="map">${peg}${appBar()}${near.map((p, i) => {
     const open = isOpen(p), bs = at(p.id), h = bs.reduce((a, b) => a + got(b), 0), all = bs.length * 5;
     return `<button class="land${open ? '' : ' shut'}" data-place="${p.id}" ${open ? `data-travel="${p.id}"` : 'aria-disabled="true"'}>${scene(p.id, 'YMid')}<span class="label"><em>${open ? `Stop ${i + 1}` : 'Next stop'}</em><h3>${p.name}</h3><small>${open ? h === all ? '<span class="stamp">Everyone’s in love!</span>' : `${h} of ${all} feathers` : `${s(p.need - n, 'more feather')} to go`}</small>${open ? `<span class="bar" style="display:block"><i style="width:${h / all * 100}%"></i></span>` : ''}</span><span class="crowd">${bs.slice(0, 3).map(b => bird(b.id, '', open ? 'idle' : '')).join('')}${S.at === p.id ? you('idle') : ''}</span>${!n && open ? '<span class="here">Start here</span>' : ''}</button>`;
   }).join('')}${more ? `<div class="fog"><b>${s(more, 'more stop')} on Percy’s trail</b>Where did he go next?</div>` : ''}</section>`, 'map');
@@ -163,6 +166,8 @@ function travel(id) {
 
 /* ---------- a place: a winding path of levels, from the bottom up ---------- */
 const pathOf = id => [0, 1, 2, 3, 4].flatMap(n => at(id).map(b => b.cases[n]));
+// Every fifth level on a path has a present waiting.
+const gifted = c => pathOf(c.bird.place).indexOf(c) % 5 === 4;
 const nextOn = id => pathOf(id).find(c => !S.solved[c.id]);
 function place(id) {
   const p = PLACES.find(x => x.id === id); S.seen[id] = 1; S.at = id; save();
@@ -171,7 +176,7 @@ function place(id) {
   show(`<section class="place" data-place="${id}"><div class="back">${scene(id)}</div><div class="sign"><h2>${p.name}</h2><p>${c ? p.hi : 'Everyone here is in love!'}</p></div>
     <div class="path" style="height:${H}px"><svg class="trail" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/><path class="dash" d="${line}"/></svg>${l.map((x, i) => {
       const ok = S.solved[x.id], now = x === c, b = x.bird;
-      return `<div class="stop${ok ? ' ok' : now ? ' now' : ''}" style="left:${X(i)}%;top:${Y(i)}px">${ok || now ? `<button class="node" data-case="${x.id}" aria-label="Level ${i + 1}, ${b.name}: ${x.say}">` : '<span class="node">'}${bird(b.id, look(x), now ? 'idle' : '')}<b>${i + 1}</b>${ok || now ? '</button>' : '</span>'}${ok ? starRow(S.stars[x.id] || 0) : now ? `<span class="me-here">${you('idle')}</span>` : ''}</div>`;
+      return `<div class="stop${ok ? ' ok' : now ? ' now' : ''}" style="left:${X(i)}%;top:${Y(i)}px">${ok || now ? `<button class="node" data-case="${x.id}" aria-label="Level ${i + 1}, ${b.name}: ${x.say}">` : '<span class="node">'}${bird(b.id, look(x), now ? 'idle' : '')}<b>${i + 1}</b>${ok || now ? '</button>' : '</span>'}${ok ? starRow(S.stars[x.id] || 0) : gifted(x) ? `<span class="box">${thing('gift')}</span>` : ''}${now ? `<span class="me-here">${you('idle')}</span>` : ''}</div>`;
     }).join('')}</div>${c ? `<div class="go"><button class="main" data-case="${c.id}">${l.indexOf(c) ? `Next client: ${c.bird.name}` : `Help ${c.bird.name} find love`}<small>${MODES[modeOf(c)]}</small></button></div>` : ''}</section>`, 'place', false, map);
   const n = view.querySelector('.stop.now'); if (n) view.scrollTop = n.offsetTop + n.parentNode.offsetTop - view.clientHeight * .55;
 }
@@ -206,7 +211,7 @@ const modeOf = c => MIX[pathOf(c.bird.place).indexOf(c) % MIX.length];
 const styleOf = c => { const k = pathOf(c.bird.place).filter(x => modeOf(x) === 'swipe').indexOf(c); return k < 1 ? 0 : [2, 1, 3, 4][(k - 1) % 4]; };
 // Birds you could have met by now, with neighbours first, so nobody from the other side of the world turns up early.
 const nearby = b => { const p = PLACES.findIndex(x => x.id === b.place), l = shuffle(BIRDS.filter(x => x !== b && PLACES.findIndex(y => y.id === x.place) <= p)); return [...l.filter(x => x.place === b.place), ...l.filter(x => x.place !== b.place)]; };
-const kindOf = b => { const w = low(b.species).split(' ').pop(); return (w === 'booby' ? 'boobies' : w === 'albatross' ? 'albatrosses' : w === 'kākāpō' ? w : w + 's'); };
+const kindOf = b => { const w = low(b.species).split(' ').pop(); return (w === 'penguin' ? low(b.species) + 's' : w === 'booby' ? 'boobies' : w === 'albatross' ? 'albatrosses' : w === 'kākāpō' ? w : w + 's'); };
 const quote = b => line(any(BIOS[b.id].filter(t => t[0] !== '~')));
 const toast = (t, ok) => { view.querySelector('.toast')?.remove(); const n = document.createElement('p'); n.className = 'toast' + (ok ? ' yes' : ''); n.textContent = t; view.querySelector('.swipe,.round')?.append(n); say(t); later(() => n.remove(), 1900); };
 const ROUND = {
@@ -336,7 +341,7 @@ function swiping(id) {
     misses++; lives--; S.streak = 0; save(); bad(); act('shake'); if (navigator.vibrate) navigator.vibrate(60); bar();
     later(() => sheet(`<div class="duo">${mateArt(d.from)}</div><h2>${d.ok ? 'That was a good one!' : d.fake ? 'Catfished!' : 'Not a match!'}</h2><p>${d.voice ? `That was the call of ${an(species)}. ${CALLS[d.from.id].say}.</p>${callBtn(d.from.id, 'Hear it again', '', d.voice.slice(-1))}<p>` : d.ok ? `“${line(d.t)}” is true of ${an(sp)}.` : `${d.fake ? `The photo was ${an(sp)}, but only ${an(species)}` : `That’s ${an(species)}. Who else`} would say “${line(d.t)}”${d.fake ? '' : '?'}`}</p><button class="main" id="more">${lives ? 'Got it' : 'Oh dear'}</button>`, () => {
       if (lives > 0) { if (d.ok) deck.splice(1 + Math.random() * deck.length | 0, 0, spare.pop() || d); return deal(); }
-      sheet(`<div class="duo">${bird(b.id, look({ bird: b }), 'shake')}</div><h2>Everyone flew off!</h2><p>You found ${made} of ${GOAL3}. New singles have just arrived.</p><button class="main" id="more">Try again</button><button class="quiet" id="leave">Back to the path</button>`, () => play(id)); $('#leave').onclick = () => place(b.place);
+      sheet(`<div class="duo">${bird(b.id, look({ bird: b }), 'shake')}</div><h2>Everyone ${/penguin|Emu|Kākāpō/.test(b.species) ? 'wandered' : 'flew'} off!</h2><p>${made ? `Don’t worry, you keep your ${made === 1 ? 'match' : made + ' matches'}. ` : ''}New singles have just arrived.</p><button class="main" id="more">Keep going</button><button class="quiet" id="leave">Back to the path</button>`, () => { lives = max; const more = dealFor(cur, p, style); deck.splice(0, deck.length, ...more.deck); spare.splice(0, spare.length, ...more.spare); bar(); deal(); }); $('#leave').onclick = () => place(b.place);
     }), 260);
   }
   function sheet(html, done) { const o = document.createElement('div'); o.className = 'over'; o.innerHTML = `<div class="sheet">${html}</div>`; view.querySelector('.swipe').append(o); $('#more').onclick = () => { o.remove(); done(); }; $('#more').focus({ preventScroll: true }); }
@@ -351,7 +356,7 @@ function swiping(id) {
 }
 function moment(id) {
   cur = CASE[id]; clean = true; slips = 0; const b = cur.bird;
-  show(`<section class="case" data-place="${b.place}"><div class="stage">${bird(b.id, look(cur), 'star idle')}<div class="bubble"><span class="tag">${b.name}, ${low(b.species)}<span>${cur.n + 1} of 5</span></span><strong>${cur.say}</strong><p>${cur.setup}</p></div></div><div class="play" id="play"></div></section>`, 'case', true, () => place(b.place));
+  show(`<section class="case" data-place="${b.place}"><div class="stage">${scene(b.place)}${bird(b.id, look(cur), 'star idle')}<div class="bubble"><span class="tag">${b.name}, ${low(b.species)}<span>${cur.n + 1} of 5</span></span><strong>${cur.say}</strong><p>${cur.setup}</p></div></div><div class="play" id="play"></div></section>`, 'case', true, () => place(b.place));
   PLAY[cur.type]($('#play'));
 }
 const slip = () => { clean = false; slips++; S.streak = 0; save(); shell(); bad(); act('shake'); };
@@ -480,6 +485,7 @@ function win(title) {
   const b = cur.bird, p = PLACES.find(x => x.id === b.place), r0 = rank(), open0 = PLACES.filter(isOpen).length, letter0 = unread(), old = S.solved[cur.id], stars = 1 + !misses + clean;
   S.solved[cur.id] = 1; let earn = old ? 3 : 10; const better = stars > (S.stars[cur.id] || 0); S.stars[cur.id] = Math.max(stars, S.stars[cur.id] || 0); if (clean) { S.streak++; S.best = Math.max(S.best, S.streak); if (!old || better) earn += 5 + Math.min(S.streak, 10); } if (S.self === 'joker') earn += 5; S.seeds += earn;
   loot = [];
+  if (!old && gifted(cur)) { const n = CASES.filter(x => S.solved[x.id] && gifted(x)).length, e = n % 2 === 0; if (e) S.eggs++; else S.seeds += 40; loot.push({ art: thing('gift'), h: e ? 'A present: a mystery egg!' : 'A present: 40 seeds!', p: `${e ? 'Hatch it in the Games tab. ' : ''}There’s a joke from Peg inside too.</p><p class="joke">“${JOKES[(n - 1) % JOKES.length]}”` }); }
   if (!old && got(b) === 3) loot.push({ art: thing(b.present[0]), h: `${b.name} brought you a present`, p: `<b>${b.present[1]}.</b> ${b.present[2]}` });
   if (!old && got(b) === 5) { S.seeds += 25; loot.push({ art: bird(b.id, b.id === 'mandarin' ? '' : ''), h: `${b.name} is in love!`, p: `That’s all five chapters. The happy couple are moving into your love tree, and here are 25 seeds to say thanks.`, love: b }); }
   if (at(b.place).every(x => got(x) === 5) && !S.stamps[p.id]) { S.stamps[p.id] = 1; S.seeds += 100; S.eggs++; loot.push({ art: scene(p.id).replace('class="scene"', 'style="border-radius:24px"'), h: `${p.name}: complete!`, p: 'Everybody here is in love. You get 100 seeds and an egg to hatch.' }); }
@@ -647,7 +653,7 @@ function youPage() {
 }
 
 /* ---------- wiring ---------- */
-const GO = { install, ears, credits, map, games, album, you: youPage, quiz, rush, hatch, letter: () => letter() };
+const GO = { install, noapp, ears, credits, map, games, album, you: youPage, quiz, rush, hatch, letter: () => letter() };
 $('#home').onclick = () => map(); $('#back').onclick = () => goBack && goBack();
 document.addEventListener('click', e => {
   const t = k => { const x = e.target.closest(`[data-${k}]`); return x && !x.disabled && x.dataset[k]; }; let v; if ((v = t('arcade'))) return good(), arcade(v);
