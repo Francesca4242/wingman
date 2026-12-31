@@ -1,7 +1,7 @@
 // Lets the game install as an app. Everything is downloaded once, bird calls included, so it works offline.
 // With a connection it always asks for the newest files first. If you add a file, add it to this list.
-const STORE = 'wingman-8';
-const FILES = ['./', 'style.css', 'app.js', 'birds-art.js', 'cases.js', 'clubs.js', 'game.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const STORE = 'wingman-9';
+const FILES = ['./', 'style.css', 'app.js', 'birds-art.js', 'cases.js', 'clubs.js', 'party.js', 'game.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const CALLS = 'cormorant1 curlew1 fulmar1 godwit1 grouse1 macaw1 roadrunner1 tern1 toucan1 adelie1 adelie2 albatross1 barnowl1 booby1 bowerbird1 bowerbird2 emperor1 emperor2 emu1 flamingo1 flamingo2 gentoo1 gentoo2 grebe1 hornbill1 jackdaw1 jackdaw2 kingfisher1 kingfisher2 longtail1 longtail2 lyrebird1 lyrebird2 manakin1 mandarin1 puffin1 robin1 robin2 swift1 warbler1 warbler2'.split(' ').map(x => `calls/${x}.mp3`);
 const plain = r => { const u = new URL(r.url); return u.origin === location.origin ? u.origin + u.pathname.replace(/index\.html$/, '') : r.url; };
 self.addEventListener('install', e => {

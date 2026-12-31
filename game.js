@@ -14,10 +14,10 @@ const heart = (f = '#e0245e') => `<svg class="heart" viewBox="0 0 40 36" aria-hi
 const SEED = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1C22 12 24 22 19 28C15 32 9 32 5 28C0 22 2 12 12 1Z" fill="#ffd23a"/><path d="M12 7V25M7 14V24M17 14V24" stroke="#a86a00" stroke-width="2" stroke-linecap="round"/></svg>';
 
 /* ---------- saved progress ---------- */
-const FRESH = { solved: {}, gold: {}, streak: 0, best: 0, sound: true, self: '', name: '', seeds: 0, hats: [], hat: '', letters: 0, stamps: {}, seen: {}, day: '', days: 0, eggs: 0, cards: [], speed: 0, matches: 0, ears: 0, tops: {}, stars: {}, q: { help: 0, quiz: 0, swipe: 0, done: false }, at: 'village', club: {} };
+const FRESH = { solved: {}, gold: {}, streak: 0, best: 0, sound: true, self: '', name: '', seeds: 0, hats: [], hat: '', letters: 0, stamps: {}, seen: {}, day: '', days: 0, eggs: 0, cards: [], speed: 0, matches: 0, ears: 0, tops: {}, stars: {}, q: { help: 0, quiz: 0, swipe: 0, done: false }, at: 'village', club: {}, flock: {}, shiny: {}, themes: {}, buddy: '', party: 0, daily: null };
 let S = structuredClone(FRESH);
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
-if (!S.club) S.club = {};
+['club', 'flock', 'shiny', 'themes'].forEach(k => { S[k] ||= {}; });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const count = o => CASES.filter(c => o[c.id]).length;
 const got = b => b.cases.filter(c => S.solved[c.id]).length;
@@ -133,7 +133,7 @@ function intro(done = start) {
 }
 function howTo() {
   show(`<section class="loot intro"><div class="duo">${bird('robin', '', 'idle')}${heart()}${bird('robin', '', 'mate')}</div><h2>How to play</h2>
-    <ol class="how"><li>${bird('jackdaw', '', 'idle')}<span><b>Meet a lonely bird</b>Everyone wants something different</span></li><li>${heart()}<span><b>Find them a match</b>Swipe, plan dates and crack mystery texts</span></li><li>${feather('#262b38', '#f5812a', 0)}<span><b>Follow Percy’s trail</b>Win feathers to reach the next stop</span></li></ol>
+    <ol class="how"><li>${bird('jackdaw', '', 'idle')}<span><b>Meet a lonely bird</b>Everyone wants something different</span></li><li>${heart()}<span><b>Run the door at their party</b>Swipe the right birds in and the wrong birds out</span></li><li>${feather('#262b38', '#f5812a', 0)}<span><b>Grow your flock</b>Open nest boxes, collect birds and follow Percy’s trail</span></li></ol>
     <button class="main" id="on">Got it</button></section>`, 'start', true);
   $('#on').onclick = () => { good(); youPage(); };
 }
@@ -158,7 +158,7 @@ function map() {
   show(`<section class="map">${peg}${appBar()}${near.map((p, i) => {
     const open = isOpen(p), bs = at(p.id), h = bs.reduce((a, b) => a + got(b), 0), all = bs.length * 5;
     return `<button class="land${open ? '' : ' shut'}" data-place="${p.id}" ${open ? `data-travel="${p.id}"` : 'aria-disabled="true"'}>${scene(p.id, 'YMid')}<span class="label"><em>${open ? `Stop ${i + 1}` : 'Next stop'}</em><h3>${p.name}</h3><small>${open ? h === all ? '<span class="stamp">Everyone’s in love!</span>' : `${h} of ${all} feathers` : `${s(p.need - n, 'more feather')} to go`}</small>${open ? `<span class="bar" style="display:block"><i style="width:${h / all * 100}%"></i></span>` : ''}</span><span class="crowd">${bs.slice(0, 3).map(b => bird(b.id, '', open ? 'idle' : '')).join('')}${S.at === p.id ? you('idle') : ''}</span>${!n && open ? '<span class="here">Start here</span>' : ''}</button>`;
-  }).join('')}${more ? `<div class="fog"><b>${s(more, 'more stop')} on Percy’s trail</b>Where did he go next?</div>` : ''}</section>`, 'map');
+  }).join('')}${more ? `<div class="fog"><b>${s(more, 'more stop')} on Percy’s trail</b>Where did he go next?</div>` : ''}${(() => { const c = nextOn(S.at) || PLACES.filter(isOpen).map(p => nextOn(p.id)).find(Boolean); return c ? `<div class="go"><button class="main" data-case="${c.id}">Play<small>${c.bird.name}: ${MODES[modeOf(c)]}</small></button></div>` : ''; })()}</section>`, 'map');
   const here = view.querySelector(`[data-travel="${S.at}"]`); if (here && !unread()) view.scrollTop = here.offsetTop - view.clientHeight * .3;
 }
 function travel(id) {
@@ -208,8 +208,8 @@ function dealFor(c, p, n) {
   return { deck: out, spare: own.slice(3).map(t => ({ ok: true, art: b, from: b, t })) };
 }
 /* ---------- the different ways to find a match ---------- */
-const MODES = { swipe: 'Swipe', plan: 'Plan the date', texts: 'Mystery texts', couples: 'Party pairs', flip: 'Flip and match' };
-const MIX = ['swipe', 'plan', 'couples', 'swipe', 'texts', 'flip'];
+const MODES = { party: 'Party Door', swipe: 'Blind dates', plan: 'Plan the date', texts: 'Mystery texts', couples: 'Party pairs', flip: 'Flip and match' };
+const MIX = ['party', 'party', 'flip', 'party', 'couples', 'party', 'party', 'swipe'];
 // Each level in a place is a different kind from the one before it.
 const modeOf = c => MIX[pathOf(c.bird.place).indexOf(c) % MIX.length];
 const styleOf = c => { const k = pathOf(c.bird.place).filter(x => modeOf(x) === 'swipe').indexOf(c); return k < 1 ? 0 : [2, 1, 3, 4][(k - 1) % 4]; };
@@ -282,7 +282,7 @@ const ROUND = {
 const roundShell = (b, rule, html, who, tab, back) => show(`<section class="case round" data-place="${b.place}">${scene(b.place)}<div class="top">${bird(b.id, look({ bird: b }), 'star idle')}<div class="bubble"><strong>${who}</strong>${b.species}</div>${callBtn(b.id, '<span>Call</span>', 'round')}</div><p class="rule">${rule}</p><div class="ring" id="ring">${html}</div></section>`, tab, true, back);
 const whoIs = c => c.n ? `${c.bird.name}’s ${KIN[c.n]}, ${NAMES[(CASES.indexOf(c) * 7) % NAMES.length]}` : c.bird.name;
 function play(id) {
-  cur = CASE[id]; misses = 0; const c = cur, b = c.bird, m = modeOf(c); if (m === 'swipe') return swiping(id);
+  cur = CASE[id]; misses = 0; const c = cur, b = c.bird, m = modeOf(c); if (m === 'party') return levelParty(c); if (m === 'swipe') return swiping(id);
   ROUND[m](b, nearby(b), {
     open: (x, rule, html) => roundShell(x, rule, html, whoIs(c), 'case', () => place(b.place)),
     hit(n) { S.matches++; good(n * 3); burst(10, innerWidth / 2, innerHeight * .4); act('rise'); quest('swipe', 1); save(); shell(); },
@@ -317,6 +317,157 @@ function arcade(m) {
   next();
 }
 // Swipe through dating profiles to find three that suit.
+/* ---------- Party Door: thirty seconds on the door of a bird's party ---------- */
+const ZOO = Object.fromEntries([...CLUBS.flatMap(k => k.m.map(m => [m[0], { id: m[0], name: m[1], fam: { penguins: 'penguin', cormorants: 'cormorant', flyers: 'flyer', jungle: 'jungle' }[k.id] }])), ...BIRDS.map(b => [b.id, { id: b.id, name: b.species, fam: (k => k ? { penguins: 'penguin', cormorants: 'cormorant', flyers: 'flyer', jungle: 'jungle' }[k.id] : 'other')(CLUBS.find(k => k.m.some(m => m[0] === b.id))) }])]);
+const lvl = id => Math.min(3, S.flock[id] || 0);
+const buddy = () => S.buddy && ZOO[S.buddy] && S.flock[S.buddy] ? ZOO[S.buddy] : null;
+const powerOf = z => { const [n, f] = POWERS[z.fam]; return [n, f(Math.max(1, lvl(z.id)))]; };
+const CAT = '<svg viewBox="0 0 200 200" class="bird" aria-hidden="true"><path d="M150 176C196 170 190 116 168 122" fill="none" stroke="#e88a3a" stroke-width="14" stroke-linecap="round"/><path d="M56 184C44 130 66 104 100 104S156 130 146 184Z" fill="#f29a4a"/><path d="M50 40L46 8L78 24ZM150 40L154 8L122 24Z" fill="#e88a3a"/><circle cx="100" cy="66" r="52" fill="#f29a4a"/><path d="M84 18L88 38M100 14V36M116 18L112 38" stroke="#c96a20" stroke-width="7" stroke-linecap="round"/><ellipse cx="80" cy="60" rx="11" ry="13" fill="#fff"/><ellipse cx="120" cy="60" rx="11" ry="13" fill="#fff"/><ellipse cx="82" cy="61" rx="4" ry="11" fill="#24222c"/><ellipse cx="118" cy="61" rx="4" ry="11" fill="#24222c"/><path d="M84 76L116 76L100 100Z" fill="#ffc52e"/><path d="M48 84L20 96M48 84L16 82M152 84L180 96M152 84L184 82" stroke="#f7e3c8" stroke-width="3"/><path d="M58 126C28 120 18 148 26 166C50 164 62 148 66 134ZM142 126C172 120 182 148 174 166C150 164 138 148 134 134Z" fill="#6fc3e8"/><path d="M52 114H148" stroke="#8a5a34" stroke-width="5"/></svg>';
+// A little looping tune that speeds up in fever.
+let tune = 0, beat = 0;
+function music(on, fast) {
+  clearInterval(tune); tune = 0; if (!on || !S.sound) return; const step = fast ? 105 : 150, base = [0, 0, 7, 0, 5, 5, 12, 5, 9, 9, 4, 9, 7, 7, 11, 2];
+  tune = setInterval(() => {
+    if (!document.querySelector('.party') || document.hidden) return music(false);
+    try {
+      ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const t = ac.currentTime, i = beat++ % 16;
+      const note = (f, v, len, type) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); };
+      if (i % 4 === 0) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .11); g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.0001, t + .13); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .14); }
+      if (i % 2 === 0) note(110 * 2 ** (base[i] / 12), .05, .16, 'triangle');
+      if (fast ? i % 2 : i % 4 === 2) note(440 * 2 ** ((base[(i + 3) % 16] + (fast ? 12 : 0)) / 12), .025, .1, 'square');
+    } catch (e) {}
+  }, step);
+}
+const dice = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const buzz = ms => { if (navigator.vibrate) navigator.vibrate(ms); };
+const openThemes = () => THEMES.slice(0, Math.min(THEMES.length, 4 + Math.floor(count(S.solved) / 2)));
+// o: host (a bird), place, title, secs, list of themes, seed, goal, back(), done({ score, best, ones, right, wrong })
+function party(o) {
+  const rnd = o.seed ? dice(o.seed) : Math.random, one = l => l[rnd() * l.length | 0], z = o.fair ? null : buddy(), p = z ? Math.max(1, lvl(z.id)) : 0, has = f => z && z.fam === f ? p : 0;
+  const FEVER = 9 - has('jungle'), LONG = 5000 + has('flyer') * 1000, total = (o.secs + has('cormorant') * 3) * 1000, host = o.host, first = !Object.keys(S.themes).length;
+  let left = total, run = false, last = 0, score = 0, combo = 0, top = 0, heat = 0, fever = 0, shield = has('penguin'), ones = 0, right = 0, wrong = 0, n = 0, inTheme = 0, ti = -1, theme, card, d, drag = null, frozen = false, over = false, bag = [], recent = [], started = false, sinceOne = 0;
+  show(`<section class="case party" data-place="${o.place}">${scene(o.place)}<div class="lights" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
+    <div class="clock"><i id="clock"></i></div><div class="tally"><b id="score">0</b>${heart()}<span id="mult"></span><span class="heat" aria-hidden="true"><i id="heat"></i><em>FEVER</em></span>${z ? `<span class="plus1" title="${esc(powerOf(z)[0])}">${bird(z.id, '', S.shiny[z.id] ? 'shiny' : '')}</span>` : ''}</div>
+    <div class="theme" id="theme"></div><div class="deck" id="deck" tabindex="0" role="group" aria-label="Birds at the door. Right arrow to let in, left arrow to send away."></div>
+    <div class="picks"><button id="no" aria-label="Send away">✕</button><button id="yes" aria-label="Let in">${heart('#fff')}</button></div></section>`, 'case', true, () => { over = true; music(false); o.back(); });
+  const box = $('#deck'), root = view.querySelector('.party');
+  const mult = () => fever ? 4 : combo >= 8 ? 3 : combo >= 4 ? 2 : 1;
+  const bar = () => { $('#score').textContent = score; $('#mult').textContent = mult() > 1 ? `×${mult()}` : ''; $('#mult').className = 'm' + mult(); $('#heat').style.width = fever ? '100%' : heat / FEVER * 100 + '%'; };
+  const setTheme = () => {
+    ti = (ti + 1) % o.themes.length; theme = o.themes[ti]; inTheme = 0; bag = []; const isNew = !S.themes[theme[0]]; S.themes[theme[0]] = 1;
+    $('#theme').innerHTML = `<small>${isNew && !first ? 'New theme!' : 'Tonight'}</small><h2>${theme[1]}</h2><p>${theme[2]}</p>`; const t = $('#theme'); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); say(`${theme[1]}. ${theme[2]}`);
+    if (started) { pop('New theme!'); chirp([600, 800, 1000, 1300], .07); hold(1000); }
+  };
+  const hold = ms => { frozen = true; later(() => { frozen = false; last = performance.now(); }, ms); };
+  const pull = () => {
+    n++; sinceOne++;
+    if (fever) return { kind: 'any', id: one([...theme[5], ...theme[6]]), ok: true };
+    if (host && n > 3 && sinceOne > 6 && rnd() < .4) { sinceOne = 0; return { kind: 'one', id: host.id, ok: true }; }
+    if (n === 9 || n > 14 && rnd() < .05) return { kind: 'egg', ok: true };
+    if (!first && n > 6 && rnd() < .07) return { kind: 'cat', ok: false, t: one(CATS) };
+    const yes = rnd() < .52, l = theme[yes ? 5 : 6].filter(i => !recent.includes(i) && !(host && i === host.id)), id = one(l.length ? l : theme[yes ? 5 : 6]); recent.push(id); if (recent.length > (theme[5].length > 4 ? 3 : 1)) recent.shift();
+    return { kind: 'bird', id, ok: yes };
+  };
+  const deal = () => {
+    if (over) return; d = pull(); const c = document.createElement('article'); c.className = `pcard ${d.kind}${first && !started ? ' teach' : ''}`;
+    c.innerHTML = d.kind === 'egg' ? `<div class="pic3">${egg('#ffd84a', '#ffec9e', 5)}</div><h3>Golden egg! Tap tap tap!</h3>` : d.kind === 'cat' ? `<div class="pic3">${CAT}</div><h3>${d.t}</h3>`
+      : `${d.kind === 'one' ? `<em>A match for ${host.name}! Let in!</em>` : ''}<div class="pic3">${d.kind === 'one' ? mateArt(host) : bird(d.id)}</div><h3>${ZOO[d.id].name}</h3>`;
+    c.insertAdjacentHTML('beforeend', '<span class="yep">IN</span><span class="nope">OUT</span>'); box.append(c); card = c; c.d = d; d.taps = 0; if (d.kind === 'one') chirp([1300, 1700, 2100], .06); if (!run) say(d.id ? ZOO[d.id].name : c.innerText);
+  };
+  const lean = (dx, dy = 0) => { card.style.transform = `translate(${dx}px,${dy}px) rotate(${dx / 14}deg)`; card.style.setProperty('--y', Math.max(0, Math.min(1, dx / 70))); card.style.setProperty('--n', Math.max(0, Math.min(1, -dx / 70))); };
+  const begin = () => { if (started) return; started = run = true; last = performance.now(); music(true); tick(); };
+  const gain = (v, x) => { const k = has('other') ? 1 + p * .1 : 1, g = Math.round(v * k); score += g; box.insertAdjacentHTML('beforeend', `<b class="plus" style="left:${x}%">+${g}</b>`); const e = box.lastChild; later(() => e.remove(), 700); };
+  const feverOn = () => { fever = performance.now() + LONG; heat = 0; root.classList.add('hot'); pop('FEVER!'); $('#theme').innerHTML = '<small>Everyone’s gorgeous</small><h2>LET THEM ALL IN!</h2><p>Swipe right as fast as you can</p>'; burst(26); music(true, true); chirp([900, 1200, 1500, 1900, 2400], .06); buzz([40, 40, 40]); };
+  const feverOff = () => { fever = 0; root.classList.remove('hot'); music(true); $('#theme').innerHTML = `<small>Tonight</small><h2>${theme[1]}</h2><p>${theme[2]}</p>`; if (d && d.kind === 'any') { card.remove(); deal(); } };
+  function swipe(yes) {
+    if (over || !card || frozen && started) return; begin(); const c = card, k = c.d; c.classList.remove('teach', 'held'); c.classList.add('off'); lean((yes ? 1 : -1) * Math.max(460, view.clientWidth)); setTimeout(() => c.remove(), 260); card = null;
+    if (k.kind === 'egg') { if (!yes) { combo = 0; } bar(); return deal(); }
+    if (yes === k.ok) {
+      right++; combo++; top = Math.max(top, combo); if (!fever) { inTheme++; if (++heat >= FEVER) { gain(mult(), 60); feverOn(); bar(); return deal(); } }
+      if (k.kind === 'one') { ones++; gain(5 * mult(), 60); pop(['', 'It’s a match!', 'Another match!', 'Heartbreaker!'][Math.min(3, ones)]); burst(22); S.matches++; quest('swipe', 1); left = Math.min(total, left + 1000); }
+      else if (k.kind === 'cat') { gain(5 * mult(), 30); pop('Nice try, cat'); chirp([500, 350, 250], .09, 'sawtooth'); }
+      else { gain(mult(), yes ? 66 : 26); chirp([800 + Math.min(combo, 14) * 70, 1050 + Math.min(combo, 14) * 70], .05); if (yes) burst(4, innerWidth * .7, innerHeight * .45); }
+      if (combo === 4 || combo === 8) pop(combo === 4 ? 'Double!' : 'Triple!'); buzz(8); bar();
+      if (!fever && inTheme >= 7 && o.themes.length > 1) setTheme(); return deal();
+    }
+    if (fever) { bar(); return deal(); }
+    wrong++; bad(); buzz(80); root.classList.remove('jolt'); void root.offsetWidth; root.classList.add('jolt');
+    const saved = shield > 0; if (saved) shield--; else { combo = 0; heat = Math.max(0, heat - 4); }
+    let why = k.kind === 'cat' ? 'You let a CAT in. There are feathers everywhere.' : k.kind === 'one' ? `That was a match for ${host.name}!` : `The ${low(ZOO[k.id].name)} ${theme[k.ok ? 3 : 4]}.`; if (saved) why += ' Your plus-one covered for you.';
+    // The clock stops while you read what went wrong.
+    frozen = true; const w = document.createElement('div'); w.className = 'oops'; w.innerHTML = `${k.kind === 'cat' ? CAT : bird(k.id)}<b>${why}</b>`; box.append(w); say(why); let gone = false; const born = performance.now();
+    const on = () => { if (gone || performance.now() - born < 350) return; gone = true; w.remove(); frozen = false; last = performance.now(); deal(); }; w.onpointerdown = q => { q.stopPropagation(); on(); }; later(on, 1900); d.skip = on; bar();
+  }
+  function tapped() {
+    if (!card || card.d.kind !== 'egg') return; begin(); const c = card; c.d.taps++; chirp([500 + c.d.taps * 150], .05, 'square'); buzz(12); const e = c.querySelector('.pic3'); e.style.transform = `scale(${1 + c.d.taps * .07}) rotate(${c.d.taps % 2 ? 9 : -9}deg)`;
+    if (c.d.taps >= 5) { gain(10 * mult(), 50); left = Math.min(total, left + 3000); pop('+3 seconds!'); burst(20); yay(); c.remove(); card = null; bar(); deal(); }
+  }
+  function tick() {
+    if (over || !box.isConnected) return; const now = performance.now(); if (!frozen) left -= Math.min(200, now - last); last = now;
+    if (fever && now > fever) feverOff(), bar();
+    $('#clock').style.width = Math.max(0, left / total * 100) + '%'; root.classList.toggle('hurry', left < 6000);
+    if (left <= 0 && !frozen) return end(); later(tick, 50);
+  }
+  function end() {
+    over = true; music(false); if (card) { card.classList.add('off'); card.style.transform = 'translateY(400px)'; } pop('Party’s over!'); yay(); if (o.goal && score >= o.goal) burst(30); save();
+    later(() => o.done({ score, top, ones, right, wrong }), 900);
+  }
+  $('#yes').onclick = () => swipe(true); $('#no').onclick = () => swipe(false);
+  let sx = 0; box.onpointerdown = q => { if (over || !card || frozen && started) return; drag = q.clientX; sx = 0; card.classList.remove('teach'); card.classList.add('held'); try { box.setPointerCapture(q.pointerId); } catch (e) {} };
+  box.onpointermove = q => { if (drag === null || !card) return; sx = q.clientX - drag; lean(sx, Math.abs(sx) * .05); };
+  box.onpointerup = box.onpointercancel = q => { if (drag === null) return; drag = null; if (!card) return; card.classList.remove('held'); if (q.type !== 'pointercancel' && Math.abs(sx) > Math.min(56, view.clientWidth * .14)) return swipe(sx > 0); lean(0); if (Math.abs(sx) < 8) tapped(); };
+  view.onkeydown = q => { if (!box.isConnected) return; if (q.key === 'ArrowRight') swipe(true); if (q.key === 'ArrowLeft') swipe(false); if (q.key === ' ') { q.preventDefault(); tapped(); } };
+  setTheme(); bar(); deal();
+}
+// A level's party. Beating the goal is worth a star, but nobody ever has to do it again.
+const goalFor = c => 50 + PLACES.findIndex(p => p.id === c.bird.place) * 8;
+function levelParty(c) {
+  const b = c.bird, l = openThemes(), fresh = l.filter(t => !S.themes[t[0]]), pick = first => [...new Set([...(first ? THEMES.slice(0, 3) : []), ...shuffle(fresh).slice(0, 1), ...shuffle(l)])].slice(0, 4), goal = goalFor(c);
+  party({ host: b, place: b.place, secs: 30, themes: pick(!count(S.solved)), goal, back: () => place(b.place), done(r) {
+    misses = r.score >= goal ? 0 : 1; const best = r.score > (S.party || 0), was = S.party || 0; if (best) S.party = r.score; S.seeds += Math.round(r.score / 5); save();
+    show(`<section class="loot itsa score" data-place="${b.place}"><h2>${best && was ? 'New record!' : r.score >= goal ? 'What a party!' : 'Good party!'}</h2><p class="num">${r.score}${heart()}</p><div class="duo">${bird(b.id, look({ bird: b }))}${heart()}${mateArt(b, 'mate')}</div>
+      <p class="tip">${r.score >= goal ? `Goal beaten! Best combo ${r.top}.` : `Goal: ${goal}. Best combo ${r.top}.`}${was && !best && was - r.score < 16 ? ` Only ${was - r.score + 1} off your record!` : ''}</p><button class="main" id="on">${r.ones ? `See who ${b.name} met` : `Check on ${b.name}`}</button><button class="quiet" id="again">Party again</button></section>`, 'case', true, () => place(b.place));
+    yay(); if (best) burst(36); $('#on').onclick = () => { good(); moment(c.id); }; $('#again').onclick = () => { good(); levelParty(c); };
+  } });
+}
+// The same party for everybody, every day. No plus-one, so it's fair.
+const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+function daily() {
+  const seed = today(), r = dice(seed), l = [...THEMES]; for (let i = l.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } const host = BIRDS[r() * BIRDS.length | 0];
+  party({ host, place: host.place, secs: 45, themes: l.slice(0, 6), seed: seed * 7, fair: true, back: games, done(q) {
+    const old = S.daily && S.daily.d === seed ? S.daily.s : 0, best = q.score > old; if (!old) { S.seeds += 40; } if (best) S.daily = { d: seed, s: q.score }; save();
+    show(`<section class="loot score"><div class="art">${bird(host.id)}</div><h2>${old && best ? 'Even better!' : 'Party of the day'}</h2><p class="num">${q.score}${heart()}</p><p>${best ? (old ? `You beat your ${old}.` : 'Everyone gets this same party today. Can your friends beat you?') : `Your best today is ${old}.`}${old ? '' : ' +40 seeds.'}</p><button class="main" id="dare">Dare a friend</button><button class="quiet" id="on">Try again</button><button class="quiet" data-go="games">Back to games</button></section>`, 'games', true, games);
+    yay(); if (best) burst(36); $('#on').onclick = daily; $('#dare').onclick = () => dare(S.daily.s);
+  } });
+}
+async function dare(n) {
+  const t = `I got ${n} ❤️ at today’s Wingman bird party. Beat that!`, u = 'https://francesca4242.github.io/wingman/', b = $('#dare');
+  try { if (navigator.share) await navigator.share({ text: t, url: u }); else { await navigator.clipboard.writeText(`${t} ${u}`); b.textContent = 'Copied! Paste it to a friend'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'Sharing didn’t work here'; }
+}
+/* ---------- nest boxes: pick one of three, and whoever's inside joins your flock ---------- */
+const TIER = id => LEGEND.includes(id) ? 2 : RARE.includes(id) ? 1 : 0, TIERS = ['Common', 'Rare', 'Legendary'];
+function lodger(min = 0) {
+  const all = Object.keys(ZOO), r = Math.random(), t = Math.max(min, r < .06 ? 2 : r < .28 ? 1 : 0), l = all.filter(i => TIER(i) === t), fresh = l.filter(i => !S.flock[i]);
+  return fresh.length && Math.random() < .6 ? any(fresh) : any(l);
+}
+const BOX = '<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M14 40H86V104H14Z" fill="#c98a4b"/><path d="M14 62H86M14 84H86" stroke="#a96f36" stroke-width="3"/><path d="M4 44L50 8L96 44L88 52L50 22L12 52Z" fill="#e0245e"/><circle cx="50" cy="64" r="16" fill="#45102f"/><path d="M50 88V98" stroke="#7a4a20" stroke-width="6" stroke-linecap="round"/></svg>';
+const flockSize = () => Object.keys(S.flock).filter(i => ZOO[i]).length;
+function boxes(el, golden, done) {
+  const l = []; while (l.length < 3) { const i = lodger(golden && !l.length ? 1 : 0); if (!l.includes(i)) l.push(i); } const o = shuffle(l); if (golden) o.forEach((x, i) => { if (!TIER(x)) { let y; do y = lodger(1); while (o.includes(y)); o[i] = y; } });
+  el.innerHTML = `<p class="claim">${golden ? 'Golden boxes! Rare birds only' : 'Someone’s moved in! Pick a box'}</p><div class="nests${golden ? ' gold' : ''}">${o.map((_, i) => `<button class="nest" data-n="${i}" aria-label="Nest box ${i + 1}">${BOX}</button>`).join('')}</div>`;
+  el.onclick = e => {
+    const t = e.target.closest('.nest'); if (!t) return; el.onclick = null; const id = o[t.dataset.n], z = ZOO[id], had = S.flock[id] || 0, shiny = !S.shiny[id] && Math.random() < .07; S.flock[id] = had + 1; if (shiny) S.shiny[id] = 1; if (!S.buddy) S.buddy = id;
+    const k = CLUBS.find(k => k.m.some(m => m[0] === id)), m = k && k.m.find(m => m[0] === id), newbie = k && !S.club[id]; let full = false; if (newbie) { S.club[id] = 1; full = joined(k) === k.m.length; if (full) { S.seeds += 100; S.eggs++; } }
+    if (had >= 3) S.seeds += 15; save(); t.classList.add('open'); chirp([400, 600, 500, 800, 1000], .07); buzz(30);
+    later(() => {
+      el.querySelectorAll('.nest').forEach((x, i) => { const y = ZOO[o[i]]; x.disabled = true; x.className = `nest shown t${TIER(y.id)}${x === t ? ' mine' : ''}`; x.innerHTML = `${bird(y.id, '', x === t && S.shiny[y.id] ? 'shiny' : '')}<small>${TIERS[TIER(y.id)]}</small>`; });
+      el.querySelector('.claim').innerHTML = `${shiny ? 'A SHINY ' : ''}${z.name}! <em>${had === 0 ? 'New!' : had < 3 ? `Now level ${had + 1}` : '+15 seeds'}</em>`;
+      el.insertAdjacentHTML('beforeend', `<p class="tip">${full ? `That’s the whole ${k.name}! +100 seeds and an egg.` : newbie ? m[4] : `${flockSize()} of ${Object.keys(ZOO).length} in your flock`}</p>`);
+      say(el.innerText); TIER(id) || shiny ? (yay(), burst(34), pop(shiny ? 'SHINY!' : TIERS[TIER(id)] + '!')) : (good(6), burst(14)); shell(); done();
+    }, 520);
+  };
+}
+
 function swiping(id) {
   const style = styleOf(cur), b = cur.bird, p = PLACES.findIndex(x => x.id === b.place), sp = low(b.species), { deck, spare } = dealFor(cur, p, style), GOAL3 = 3;
   const who = whoIs(cur), max = S.self === 'romantic' ? 4 : 3;
@@ -489,7 +640,7 @@ function win(title) {
   const b = cur.bird, p = PLACES.find(x => x.id === b.place), r0 = rank(), open0 = PLACES.filter(isOpen).length, letter0 = unread(), old = S.solved[cur.id], stars = 1 + !misses + clean;
   S.solved[cur.id] = 1; let earn = old ? 3 : 10; const better = stars > (S.stars[cur.id] || 0); S.stars[cur.id] = Math.max(stars, S.stars[cur.id] || 0); if (clean) { S.streak++; S.best = Math.max(S.best, S.streak); if (!old || better) earn += 5 + Math.min(S.streak, 10); } if (S.self === 'joker') earn += 5; S.seeds += earn;
   loot = [];
-  if (!old && gifted(cur)) { const n = CASES.filter(x => S.solved[x.id] && gifted(x)).length, e = n % 2 === 0; if (e) S.eggs++; else S.seeds += 40; loot.push({ art: thing('gift'), h: e ? 'A present: a mystery egg!' : 'A present: 40 seeds!', p: `${e ? 'Hatch it in the Games tab. ' : ''}There’s a joke from Peg inside too.</p><p class="joke">“${JOKES[(n - 1) % JOKES.length]}”` }); }
+  const golden = gifted(cur) && !old; if (golden && CASES.filter(x => S.solved[x.id] && gifted(x)).length % 2 === 0) S.eggs++;
   if (!old && got(b) === 3) loot.push({ art: thing(b.present[0]), h: `${b.name} brought you a present`, p: `<b>${b.present[1]}.</b> ${b.present[2]}` });
   if (!old && got(b) === 5) { S.seeds += 25; loot.push({ art: bird(b.id, b.id === 'mandarin' ? '' : ''), h: `${b.name} is in love!`, p: `That’s all five chapters. The happy couple are moving into your love tree, and here are 25 seeds to say thanks.`, love: b }); }
   if (at(b.place).every(x => got(x) === 5) && !S.stamps[p.id]) { S.stamps[p.id] = 1; S.seeds += 100; S.eggs++; loot.push({ art: scene(p.id).replace('class="scene"', 'style="border-radius:24px"'), h: `${p.name}: complete!`, p: 'Everybody here is in love. You get 100 seeds and an egg to hatch.' }); }
@@ -502,12 +653,12 @@ function win(title) {
   title ||= any(clean ? ['Nailed it!', 'Love is in the air!', 'Smooth work!', 'You’re a natural!', 'What a pro!'] : ['Got there in the end!', 'All’s well that ends well!']);
   const c = nextOn(b.place);
   show(`<section class="case win" data-place="${b.place}"><div class="stage">${scene(b.place)}${bird(b.id, male)}${cur.art ? bird(...cur.art, 'mate') : solo ? '' : bird(b.id, b.id === 'mandarin' ? 'f' : mateOf(b), 'mate')}${callBtn(b.id, '<span>Call</span>', 'round')}</div>
-    <div class="play"><h2>${title}</h2>${starRow(stars)}${stars < 3 ? `<p class="tip">${[misses && 'find the match without a mistake', !clean && 'get the answer first time'].filter(Boolean).join(' and ').replace(/^./, x => x.toUpperCase())} for more stars</p>` : ''}<p class="fact">${cur.fact}</p>
-    <div class="reward">${plume(cur)}<p><b>${old ? '' : '+1 feather, '}+${earn} seeds</b>${clean && S.streak > 1 ? `${S.streak} right first time in a row!` : `“${any(self().win)}”`}</p></div>
-    <div class="foot"><button class="main" id="on">${loot.length ? 'Open your reward' : c ? 'Next client' : 'Keep going'}</button><button class="quiet" id="off">${loot.length ? '&nbsp;' : `Back to the path`}</button></div></div></section>`, 'case', true, () => place(b.place));
+    <div class="play"><h2>${title}</h2>${starRow(stars)}<p class="fact">${cur.fact}</p>
+    ${golden ? `<p class="joke">“${any(JOKES)}”</p>` : ''}<div class="boxes" id="boxes"></div>
+    <div class="foot" id="foot" hidden><button class="main" id="on">${loot.length ? 'There’s more!' : c ? `Next: ${c.bird.name}` : 'Keep going'}</button></div></div></section>`, 'case', true, () => place(b.place));
   burst(18); say(title + ' ' + cur.fact); if (clean && S.streak > 2) pop(`${S.streak} in a row!`);
+  boxes($('#boxes'), golden, () => { $('#foot').hidden = false; $('#foot').scrollIntoView({ block: 'end', behavior: 'smooth' }); });
   $('#on').onclick = () => { if (loot.length) nextLoot(() => place(b.place)); else c ? play(c.id) : place(b.place); };
-  if (loot.length) $('#off').hidden = true; else $('#off').onclick = () => place(b.place);
 }
 function nextLoot(done) {
   const l = loot.shift(); if (!l) return done();
@@ -530,7 +681,8 @@ function letter(done = map) {
 function games() {
   newDay(); const n = count(S.solved), todo = CASES.filter(c => S.solved[c.id] && !S.gold[c.id]).length;
   const tile = (go, art, h, t, off) => `<button class="tile${off ? ' locked' : ''}" ${go}${off ? ' disabled' : ''}><span class="pic2">${art}</span><h3>${h}</h3>${t}</button>`, top = (m, t) => S.tops[m] ? `Best: <b>${S.tops[m]}${m === 'flip' ? ' turns' : ` of ${ARCADE[m][1]}`}</b>` : t;
-  show(`<section class="page"><h2>Games</h2><h3 class="sub">Bird clubs</h3><p>Meet a whole family, one bird at a time.</p><div class="tiles">
+  const dd = S.daily && S.daily.d === today() ? S.daily.s : 0;
+  show(`<section class="page"><h2>Games</h2><button class="daily" data-go="daily"><span class="mix">${bird('macaw')}${bird('c_rockhopper')}</span><span><b>Party of the day</b>${dd ? `You got ${dd} hearts. Beat it?` : 'Same party for everyone. Dare a friend!'}</span></button><h3 class="sub">Bird clubs</h3><p>Meet a whole family, one bird at a time.</p><div class="tiles">
     ${CLUBS.map(k => { const h = joined(k); return tile(`data-club="${k.id}"`, k.m.slice(k.id === 'cormorants' ? 7 : 6, k.id === 'cormorants' ? 9 : 8).map(m => bird(m[0])).join(''), k.name, `${h === k.m.length ? 'Everyone’s here!' : `<b>${h} of ${k.m.length}</b> ${k.noun}`}<span class="bar"><i style="width:${h / k.m.length * 100}%"></i></span>`); }).join('')}</div><h3 class="sub">Quick games</h3><div class="tiles">
     ${tile('data-go="hatch"', egg('#ffd0dc', '#e0245e', 5), S.eggs ? `Hatch ${S.eggs > 1 ? `${S.eggs} eggs` : 'today’s egg'}` : 'No eggs left', S.eggs ? 'Who’s inside?' : 'New one tomorrow', !S.eggs)}
     ${tile('data-go="ears"', `<span class="earart">${WAVE}</span>`, 'Who’s calling?', S.ears ? `Best: <b>${S.ears} of 8</b>` : 'Name that bird call')}
@@ -710,9 +862,10 @@ function lucky() {
 }
 
 /* ---------- album ---------- */
-let part = 'feathers';
+let part = 'flock';
 function album() {
   const n = count(S.solved), PART = {
+    flock: () => { const z = buddy(), all = Object.keys(ZOO).sort((a, b) => !!S.flock[b] - !!S.flock[a] || TIER(b) - TIER(a)); return `<p>${flockSize()} of ${all.length} birds, ${Object.keys(S.shiny).length} shiny. Find them in nest boxes after each level.</p>${z ? `<div class="me plusone">${bird(z.id, '', 'idle' + (S.shiny[z.id] ? ' shiny' : ''))}<div><b>Your plus-one: ${z.name}</b>${powerOf(z)[0]}: ${powerOf(z)[1].toLowerCase()}.</div></div>` : ''}<p class="tip">Tap a bird to bring it to parties.</p><div class="faces crew">${all.map(i => S.flock[i] ? `<button class="opt t${TIER(i)}${S.buddy === i ? ' on' : ''}" data-buddy="${i}">${bird(i, '', S.shiny[i] ? 'shiny' : '')}<span>${ZOO[i].name}</span><small>${POWERS[ZOO[i].fam][0]} ${'★'.repeat(lvl(i))}</small></button>` : `<div class="opt locked">${bird(i)}<span>${TIERS[TIER(i)]}</span></div>`).join('')}</div>`; },
     feathers: () => `<p>${n} of ${CASES.length}. Tap a feather to read its fact or replay it for more stars. You have ${starSum()} of ${CASES.length * 3} stars.</p><div class="list">${BIRDS.map(b => met().includes(b)
       ? `<article class="card">${bird(b.id)}<div><h3>${b.name}</h3>${b.species}. ${b.home}${CALLS[b.id] ? `<br>${callBtn(b.id, 'Call')} ${CALLS[b.id].say}.` : ''}<div class="row">${b.cases.map(c => S.solved[c.id] ? `<button data-fact="${c.id}" aria-label="${c.stage} feather${S.gold[c.id] ? ', gold' : ''}">${plume(c)}</button>` : `<span>${plume(c)}</span>`).join('')}</div></div></article>`
       : `<article class="card locked">${bird(b.id)}<div><h3>Who’s this?</h3>Find them at: ${PLACES.find(p => p.id === b.place).name}</div></article>`).join('')}</div>`,
@@ -721,7 +874,7 @@ function album() {
     eggs: () => `<p>${S.cards.length} of ${EGGS.length}. You get a new egg every day you visit.</p><div class="list">${S.cards.map(i => `<article class="card">${egg('#fff3c4', '#ffb52e', i + 2)}<div><h3>${EGGS[i][0]}</h3>${EGGS[i][1]}</div></article>`).join('') || '<article class="card locked">' + egg('#ccc', '#999') + '<div><h3>None yet</h3>Hatch your first egg in Games.</div></article>'}</div>`,
     letters: () => `<p>Everything Percy has sent so far.</p>${unread() ? '<button class="main" data-go="letter">Open a new letter</button><br>' : ''}<div class="list">${LETTERS.map((L, i) => i < S.letters ? `<article class="letter" style="rotate:0deg"><h2>${L[1]},</h2>${L[2]}<em>${L[3]}</em></article>` : i === S.letters && !unread() ? `<article class="card locked">${thing('letter')}<div><h3>Next letter</h3>Arrives at ${L[0]} feathers</div></article>` : '').join('')}</div>`
   };
-  show(`<section class="page"><h2>Your album</h2><div class="chips">${[['feathers', 'Feathers'], ['love', 'Love tree'], ['presents', 'Presents'], ['eggs', 'Egg cards'], ['letters', 'Letters']].map(([k, l]) => `<button data-part="${k}" aria-pressed="${part === k}">${l}</button>`).join('')}</div>${PART[part]()}</section>`, 'album');
+  show(`<section class="page"><h2>Your album</h2><div class="chips">${[['flock', 'Flock'], ['feathers', 'Feathers'], ['love', 'Love tree'], ['presents', 'Presents'], ['eggs', 'Egg cards'], ['letters', 'Letters']].map(([k, l]) => `<button data-part="${k}" aria-pressed="${part === k}">${l}</button>`).join('')}</div>${PART[part]()}</section>`, 'album');
 }
 
 /* ---------- you ---------- */
@@ -739,13 +892,14 @@ function youPage() {
 }
 
 /* ---------- wiring ---------- */
-const GO = { book, wonders, lucky, install, noapp, ears, credits, map, games, album, you: youPage, quiz, rush, hatch, letter: () => letter() };
+const GO = { daily, book, wonders, lucky, install, noapp, ears, credits, map, games, album, you: youPage, quiz, rush, hatch, letter: () => letter() };
 $('#home').onclick = () => map(); $('#back').onclick = () => goBack && goBack();
 document.addEventListener('click', e => {
   const t = k => { const x = e.target.closest(`[data-${k}]`); return x && !x.disabled && x.dataset[k]; }; let v; if ((v = t('arcade'))) return good(), arcade(v);
   if (v = t('club')) return good(), club(v);
   if (v = t('meet')) return good(), meet(v);
   if (v = t('page')) return good(), page(v);
+  if (v = t('buddy')) { S.buddy = v; save(); good(4); burst(8); const y = view.scrollTop; album(); view.scrollTop = y; return; }
   if (v = t('shelf')) { shelf = v; return book(); }
   if (v = t('call')) sing(v, e.target.closest('.call'));
   else if (v = t('go')) GO[v]();
