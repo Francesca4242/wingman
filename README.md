@@ -7,7 +7,9 @@ You are the wingman at a struggling dating agency for birds, run by a pigeon cal
 ## What's in it
 
 - 5 places, 20 birds, and a five-chapter love story for each one: 100 chapters, 100 facts
-- Swipe through dating profiles to find a match for each client. Some are blind dates, and some are catfish: the right photo with another bird's life story
+- The map follows Percy's trail and only shows the places you've reached, plus the next one
+- Five ways to find a match, which change from level to level: swiping, planning a date, party pairs, mystery texts, and flip and match. All but swiping can also be played from the Games tab
+- When swiping, you go through dating profiles to find a match for each client. Some are blind dates, and some are catfish: the right photo with another bird's life story
 - Then help with what happens next, in 8 activities: give advice, true or nonsense, spot the bird, catch, dance, guess the number, put it in order, and find the cuckoo's egg
 - Real bird calls: voice notes on blind dates, a play button for each bird, and a "Who's calling?" listening game
 - Peg and Percy's story, told in 10 letters that arrive as you collect feathers
@@ -27,7 +29,7 @@ Open `index.html` in a browser. There is nothing to install or build. Pushing to
 
 | File | What's in it |
 | --- | --- |
-| `cases.js` | Birds, chapters, jokes, facts, places, letters, dating profiles, egg cards, hats. **Edit this one to add or change content.** |
+| `cases.js` | Birds, chapters, jokes, facts, places, letters, dating profiles, perfect dates, egg cards, hats. **Edit this one to add or change content.** |
 | `calls/` | Bird recordings. Credits and licences are in `cases.js`, and shown in the game under You |
 | `birds-art.js` | Drawings of everything (SVG) |
 | `game.js` | The game itself |
