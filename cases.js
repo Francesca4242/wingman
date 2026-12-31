@@ -570,12 +570,37 @@ const BIRDS = [
 
 // Places on the map, in the order they open. `need` is how many feathers open the place.
 const PLACES = [
-  { id: 'village', name: 'The Village', need: 0, hi: 'Gardens, chimneys and a lot of gossip. We’ll start close to home.' },
-  { id: 'river', name: 'The River', need: 6, hi: 'Mind your feet. Everything here is either wet or dancing.' },
-  { id: 'islands', name: 'Islands and Ice', need: 16, hi: 'Bring a coat. The birds here spend years at sea and still turn up for love.' },
-  { id: 'forest', name: 'The Deep Forest', need: 30, hi: 'Hot, loud and full of show-offs. You’ll fit right in.' },
-  { id: 'bush', name: 'The Bush', need: 45, hi: 'Australia! Where the dads are tired and the walls are painted.' }
+  { id: 'village', name: 'The Village', need: 0, hi: 'This is where Percy went missing. Let’s ask the locals.' },
+  { id: 'river', name: 'Rivers and Lakes', need: 6, hi: 'A swift saw a lost pigeon flying towards the water. After him!' },
+  { id: 'islands', name: 'Out at Sea', need: 16, hi: 'A grebe says Percy followed the river all the way to the sea.' },
+  { id: 'forest', name: 'Far-off Forests', need: 30, hi: 'An albatross saw Percy heading for the rainforests.' },
+  { id: 'bush', name: 'Australia', need: 45, hi: 'A hornbill heard that Percy is in Australia. How did he get there?' }
 ];
+
+// Planning a date: where to go, what to eat and the big romantic move. The second word in each pair
+// is a group, so birds with similar tastes are never offered as wrong answers for each other.
+const DATES = {
+  robin: [['A mossy corner of the garden', 'land'], ['Worms and beetles', 'bug'], ['Turn up with a snack for her', 'feed']],
+  jackdaw: [['A cosy chimney pot', 'land'], ['Insects, seeds and scraps', 'bug fruit vole'], ['Put a snack right in their throat', 'feed']],
+  barnowl: [['An old barn at dusk', 'land'], ['A whole vole', 'vole'], ['Hand over a fresh vole', 'feed']],
+  longtail: [['A thick, brambly hedge', 'land'], ['Tiny insects and moth eggs', 'bug'], ['Bring spider silk for the nest', 'home']],
+  swift: [['High in the sky, no landing', 'sky'], ['Insects caught in mid-air', 'bug'], ['Scream through the sky together', 'sky']],
+  kingfisher: [['A branch above a stream', 'water'], ['Little fish, served head first', 'fish'], ['Offer a fish, head first', 'feed']],
+  grebe: [['The middle of a big lake', 'water'], ['Fish, plus a few feathers', 'fish'], ['Dance chest to chest with weed', 'dance']],
+  warbler: [['A bed of tall reeds', 'water'], ['Insects and spiders from the reeds', 'bug'], ['Sing for hours from a reed stem', 'sing']],
+  mandarin: [['A tree hole near a pond', 'water'], ['Acorns and water plants', 'fruit bug'], ['Show off some orange sails', 'show']],
+  flamingo: [['A warm, salty lagoon', 'water'], ['Tiny shrimps, sieved upside down', 'fish'], ['Join a huge group dance', 'dance']],
+  puffin: [['A burrow on a clifftop', 'sea'], ['Sand eels, ten at a time', 'fish'], ['Rub beaks', 'touch']],
+  gentoo: [['A pebbly beach near Antarctica', 'sea'], ['Krill and fish', 'fish'], ['Give a really nice pebble', 'gift']],
+  booby: [['A hot, rocky island in the Pacific', 'sea'], ['Sardines, after a big dive', 'fish'], ['Lift up some very blue feet', 'dance show']],
+  albatross: [['A grassy island in the Pacific', 'sea'], ['Squid', 'fish'], ['Do a dance you’ve practised for years', 'dance']],
+  manakin: [['A bare branch in the rainforest', 'wood'], ['Little rainforest fruits', 'fruit bug'], ['Moonwalk along a branch', 'dance show']],
+  hornbill: [['A giant tree in the forest', 'wood'], ['Figs, figs and more figs', 'fruit bug vole'], ['Deliver every meal for months', 'feed']],
+  kakapo: [['The forest floor, after dark', 'wood'], ['Fruit from the rimu tree', 'fruit'], ['Boom from a hollow in the ground', 'boom sing']],
+  bowerbird: [['An avenue of sticks, all decorated', 'wood'], ['Fruit, with a few insects', 'fruit bug'], ['Decorate with blue things', 'gift show']],
+  lyrebird: [['A mound of soil in a damp forest', 'wood'], ['Grubs dug out of the soil', 'bug'], ['Do impressions of other birds', 'sing dance']],
+  emu: [['Wide open grassland', 'land'], ['Plants, seeds and big insects', 'fruit bug'], ['Boom from a pouch in the neck', 'boom']]
+};
 
 const RANKS = [[0, 'Egg'], [3, 'Hatchling'], [8, 'Nestling'], [15, 'Fledgling'], [25, 'Wingman'], [40, 'Super wingman'], [55, 'Heart mender'], [70, 'Cupid'], [85, 'Love guru'], [100, 'Legend of love']];
 
@@ -641,7 +666,7 @@ const EGGS = [
 // A ~ at the start means other birds could say it too, so it is never used for a wrong answer or a catfish.
 const BIOS = {
   robin: ['I sing all winter. Even at Christmas.', 'I once built a nest in a welly. Very cosy.', 'I had brown speckles as a teenager. No red at all.', '~Bring me worms while I sit on the eggs and I’m yours.', '~I guard my own patch all winter, so come in slowly.'],
-  jackdaw: ['My pale eyes mean “this hole is taken”.', 'Looking for a partner for life who’ll put snacks right in my throat.', 'All I need is a chimney, some sticks and a bit of wool.', 'I never forget a dodgy human’s face.', 'My flock votes on when to leave. I’m the loud one.'],
+  jackdaw: ['My pale eyes mean ‘this hole is taken’.', 'Looking for a partner for life who’ll put snacks right in my throat.', 'All I need is a chimney, some sticks and a bit of wool.', 'I never forget a dodgy human’s face.', 'My flock votes on when to leave. I’m the loud one.'],
   barnowl: ['My bed is made of old pellets. Don’t judge.', 'First date idea: you bring me a vole.', 'I swallow dinner whole and cough up the bones.', 'My chicks share food with each other. So proud.', '~My kids hatch days apart, so the eldest is huge.'],
   longtail: ['I weigh about the same as a £1 coin. Mostly tail.', 'My last nest had 1,500 feathers in it.', 'Seeking someone to squash up with in a row on cold nights.', '~When my nest failed, I helped raise my brother’s chicks.', 'My nest is held together with spider silk.'],
   swift: ['I haven’t landed for ten months.', 'I glue my nest together with spit.', 'I catch feathers in mid-air to build my nest.', 'I exercised my wings for weeks before my first flight.', 'I carry hundreds of insects in one ball in my throat.'],

@@ -14,7 +14,7 @@ const heart = (f = '#e0245e') => `<svg class="heart" viewBox="0 0 40 36" aria-hi
 const SEED = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1C22 12 24 22 19 28C15 32 9 32 5 28C0 22 2 12 12 1Z" fill="#ffd23a"/><path d="M12 7V25M7 14V24M17 14V24" stroke="#a86a00" stroke-width="2" stroke-linecap="round"/></svg>';
 
 /* ---------- saved progress ---------- */
-const FRESH = { solved: {}, gold: {}, streak: 0, best: 0, sound: true, self: '', name: '', seeds: 0, hats: [], hat: '', letters: 0, stamps: {}, seen: {}, day: '', days: 0, eggs: 0, cards: [], speed: 0, matches: 0, ears: 0, stars: {}, q: { help: 0, quiz: 0, swipe: 0, done: false }, at: 'village' };
+const FRESH = { solved: {}, gold: {}, streak: 0, best: 0, sound: true, self: '', name: '', seeds: 0, hats: [], hat: '', letters: 0, stamps: {}, seen: {}, day: '', days: 0, eggs: 0, cards: [], speed: 0, matches: 0, ears: 0, tops: {}, stars: {}, q: { help: 0, quiz: 0, swipe: 0, done: false }, at: 'village' };
 let S = structuredClone(FRESH);
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -112,8 +112,8 @@ async function install(e) { const t = await APP.install(); if (t) { const o = do
 const TALE = [
   { at: 'village', art: () => `${bird('pigeon', '', 'big idle')}${heart()}${bird('pigeon', 'm', 'big mate')}`, h: 'Meet Peg and Percy', p: 'Two pigeons, madly in love. Everyone in the village was sick of hearing about it.' },
   { at: 'village', art: () => `${bird('pigeon', '', 'big sad')}<span class="away">${bird('pigeon', 'm')}${thing('letter')}</span>`, h: 'Then Percy got lost', p: 'He popped out to deliver one love letter. That was three years ago.' },
-  { at: 'islands', art: () => `${bird('emu', '', 'big idle')}<span class="broken">${heart('#45102f')}<i>?</i></span>${bird('puffin', '', 'mate small')}`, h: 'So Peg became a matchmaker', p: 'If she can’t find her own love, she’ll find it for everyone else. Sadly, she’s terrible at it.' },
-  { at: 'village', art: () => `${bird('pigeon', '', 'big idle')}<span class="reward-row">${feather('#e8702f', '#8a5a34', 0)}${feather('#262b38', '#f5812a', 1)}${feather('#1f8fd0', '#f5812a', 2)}</span>`, h: 'She needs you', p: 'Learn what real birds want and find them love. Every bird you help gives you a feather, and word might just reach Percy.' }
+  { at: 'village', art: () => `${bird('barnowl', '', 'big idle')}<span class="broken">${heart('#45102f')}<i>?</i></span>${bird('robin', '', 'mate small')}`, h: 'So Peg became a matchmaker', p: 'If she can’t find her own love, she’ll find it for everyone else. Sadly, she’s terrible at it.' },
+  { at: 'village', art: () => `${bird('pigeon', '', 'big idle')}<span class="reward-row">${feather('#e8702f', '#8a5a34', 0)}${feather('#262b38', '#f5812a', 1)}${feather('#1f8fd0', '#f5812a', 2)}</span>`, h: 'She needs you', p: 'Learn what real birds want and find them love. Every bird you help knows a bit more about where Percy went.' }
 ];
 function intro(done = start) {
   let n = 0;
@@ -126,8 +126,8 @@ function intro(done = start) {
   page();
 }
 function howTo() {
-  show(`<section class="loot intro"><div class="duo">${bird('puffin', '', 'idle')}${heart()}${bird('puffin', '', 'mate')}</div><h2>How to play</h2>
-    <ol class="how"><li>${bird('gentoo', '', 'idle')}<span><b>Meet a lonely bird</b>Everyone wants something different</span></li><li>${heart()}<span><b>Swipe to find a match</b>Right for yes, left for no</span></li><li>${feather('#262b38', '#f5812a', 0)}<span><b>Help with the big moments</b>Win facts, feathers and new places</span></li></ol>
+  show(`<section class="loot intro"><div class="duo">${bird('robin', '', 'idle')}${heart()}${bird('robin', '', 'mate')}</div><h2>How to play</h2>
+    <ol class="how"><li>${bird('jackdaw', '', 'idle')}<span><b>Meet a lonely bird</b>Everyone wants something different</span></li><li>${heart()}<span><b>Find them a match</b>Swipe, plan dates and crack mystery texts</span></li><li>${feather('#262b38', '#f5812a', 0)}<span><b>Follow Percy’s trail</b>Win feathers to reach the next stop</span></li></ol>
     <button class="main" id="on">Got it</button></section>`, 'start', true);
   $('#on').onclick = () => { good(); youPage(); };
 }
@@ -148,10 +148,11 @@ function map() {
   const peg = unread() ? `<button class="peg new" data-go="letter">${thing('letter')}<div><b>A letter from Percy!</b>Tap to open it</div></button>`
     : L ? `<div class="peg">${bird('pigeon', '', 'idle')}<div><b>${n ? `${s(L[0] - n, 'more feather')} until we hear from Percy` : `Birds in the Village need you, ${esc(S.name)}!`}</b><div class="bar"><i style="width:${(n - from) / (L[0] - from) * 100}%"></i></div></div></div>`
       : `<div class="peg">${bird('pigeon', '', 'idle')}${bird('pigeon', 'm', 'idle')}<div><b>Percy’s home! ${count(S.gold)} of ${CASES.length} feathers are gold.</b>Can you turn them all?</div></div>`;
-  show(`<section class="map">${peg}${PLACES.map(p => {
+  const near = PLACES.filter((p, i) => !i || isOpen(p) || isOpen(PLACES[i - 1])), more = PLACES.length - near.length;
+  show(`<section class="map">${peg}${near.map((p, i) => {
     const open = isOpen(p), bs = at(p.id), h = bs.reduce((a, b) => a + got(b), 0), all = bs.length * 5;
-    return `<button class="land${open ? '' : ' shut'}" data-place="${p.id}" ${open ? `data-travel="${p.id}"` : 'aria-disabled="true"'}>${scene(p.id, 'YMid')}<span class="label"><h3>${p.name}</h3><small>${open ? h === all ? '<span class="stamp">Everyone’s in love!</span>' : `${h} of ${all} feathers` : `Opens at ${p.need} feathers`}</small>${open ? `<span class="bar" style="display:block"><i style="width:${h / all * 100}%"></i></span>` : ''}</span><span class="crowd">${bs.slice(0, 3).map(b => bird(b.id, '', open ? 'idle' : '')).join('')}${S.at === p.id ? you('idle') : ''}</span>${!n && open ? '<span class="here">Start here</span>' : ''}</button>`;
-  }).join('')}</section>`, 'map');
+    return `<button class="land${open ? '' : ' shut'}" data-place="${p.id}" ${open ? `data-travel="${p.id}"` : 'aria-disabled="true"'}>${scene(p.id, 'YMid')}<span class="label"><em>${open ? `Stop ${i + 1}` : 'Next stop'}</em><h3>${p.name}</h3><small>${open ? h === all ? '<span class="stamp">Everyone’s in love!</span>' : `${h} of ${all} feathers` : `${s(p.need - n, 'more feather')} to go`}</small>${open ? `<span class="bar" style="display:block"><i style="width:${h / all * 100}%"></i></span>` : ''}</span><span class="crowd">${bs.slice(0, 3).map(b => bird(b.id, '', open ? 'idle' : '')).join('')}${S.at === p.id ? you('idle') : ''}</span>${!n && open ? '<span class="here">Start here</span>' : ''}</button>`;
+  }).join('')}${more ? `<div class="fog"><b>${s(more, 'more stop')} on Percy’s trail</b>Where did he go next?</div>` : ''}</section>`, 'map');
 }
 function travel(id) {
   if (S.at === id && S.seen[id]) return place(id);
@@ -164,14 +165,14 @@ function travel(id) {
 const pathOf = id => [0, 1, 2, 3, 4].flatMap(n => at(id).map(b => b.cases[n]));
 const nextOn = id => pathOf(id).find(c => !S.solved[c.id]);
 function place(id) {
-  const p = PLACES.find(x => x.id === id), first = !S.seen[id]; S.seen[id] = 1; S.at = id; save();
+  const p = PLACES.find(x => x.id === id); S.seen[id] = 1; S.at = id; save();
   const l = pathOf(id), c = nextOn(id), GAP = 96, H = l.length * GAP + 190, X = i => 50 + Math.sin(i * 1.05) * 29, Y = i => H - 120 - i * GAP;
   const line = l.map((_, i) => i ? `C${X(i - 1)} ${Y(i - 1) - 48} ${X(i)} ${Y(i) + 48} ${X(i)} ${Y(i)}` : `M${X(0)} ${Y(0)}`).join('');
-  show(`<section class="place" data-place="${id}"><div class="back">${scene(id)}</div><div class="sign"><h2>${p.name}</h2><p>${first && S.solved && count(S.solved) ? `“${p.hi}”` : c ? 'Find them love, one swipe at a time' : 'Everyone here is in love!'}</p></div>
+  show(`<section class="place" data-place="${id}"><div class="back">${scene(id)}</div><div class="sign"><h2>${p.name}</h2><p>${c ? p.hi : 'Everyone here is in love!'}</p></div>
     <div class="path" style="height:${H}px"><svg class="trail" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/><path class="dash" d="${line}"/></svg>${l.map((x, i) => {
       const ok = S.solved[x.id], now = x === c, b = x.bird;
       return `<div class="stop${ok ? ' ok' : now ? ' now' : ''}" style="left:${X(i)}%;top:${Y(i)}px">${ok || now ? `<button class="node" data-case="${x.id}" aria-label="Level ${i + 1}, ${b.name}: ${x.say}">` : '<span class="node">'}${bird(b.id, look(x), now ? 'idle' : '')}<b>${i + 1}</b>${ok || now ? '</button>' : '</span>'}${ok ? starRow(S.stars[x.id] || 0) : now ? `<span class="me-here">${you('idle')}</span>` : ''}</div>`;
-    }).join('')}</div>${c ? `<div class="go"><button class="main" data-case="${c.id}">${l.indexOf(c) ? `Next client: ${c.bird.name}` : `Help ${c.bird.name} find love`}</button></div>` : ''}</section>`, 'place', false, map);
+    }).join('')}</div>${c ? `<div class="go"><button class="main" data-case="${c.id}">${l.indexOf(c) ? `Next client: ${c.bird.name}` : `Help ${c.bird.name} find love`}<small>${MODES[modeOf(c)]}</small></button></div>` : ''}</section>`, 'place', false, map);
   const n = view.querySelector('.stop.now'); if (n) view.scrollTop = n.offsetTop + n.parentNode.offsetTop - view.clientHeight * .55;
 }
 
@@ -186,8 +187,8 @@ const an = t => (/^(?!eu)[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
 const line = x => x.replace('~', '');
 const mateArt = (b, cls = '') => bird(b.id, b.id === 'mandarin' ? '' : mateOf(b), cls);
 // Who turns up. Some have a photo, some are blind dates, and catfish have the right photo with somebody else's life story.
-function dealFor(c, p) {
-  const b = c.bird, n = c.n, own = shuffle(BIOS[b.id]), others = shuffle(BIRDS.filter(x => x !== b)).sort((x, y) => (y.place === b.place) - (x.place === b.place) + (Math.random() - .5));
+function dealFor(c, p, n) {
+  const b = c.bird, own = shuffle(BIOS[b.id]), others = nearby(b);
   const bad = n || p ? 3 + (p > 1) + (n > 2) : 2, fakes = [0, 2, 0, 1, 2][n], blind = [0, 0, 1, .4, .5][n];
   const deck = own.slice(0, 3).map(t => ({ ok: true, art: b, from: b, t }));
   others.slice(0, bad).forEach((o, i) => { const fake = i < fakes, l = shuffle(BIOS[o.id].filter(t => t[0] !== '~')); deck.push({ ok: false, art: fake ? b : o, from: o, t: l[0], fake }); });
@@ -197,12 +198,121 @@ function dealFor(c, p) {
   let out = shuffle(deck); if (!count(S.solved)) out = [...out.filter(d => d.ok).slice(0, 1), ...out.filter(d => !d.ok).slice(0, 1), ...shuffle([...out.filter(d => d.ok).slice(1), ...out.filter(d => !d.ok).slice(1)])];
   return { deck: out, spare: own.slice(3).map(t => ({ ok: true, art: b, from: b, t })) };
 }
-// The main game: swipe through dating profiles to find three that suit, then help with what happens next.
+/* ---------- the different ways to find a match ---------- */
+const MODES = { swipe: 'Swipe', plan: 'Plan the date', texts: 'Mystery texts', couples: 'Party pairs', flip: 'Flip and match' };
+const MIX = ['swipe', 'plan', 'couples', 'swipe', 'texts', 'flip'];
+// Each level in a place is a different kind from the one before it.
+const modeOf = c => MIX[pathOf(c.bird.place).indexOf(c) % MIX.length];
+const styleOf = c => { const k = pathOf(c.bird.place).filter(x => modeOf(x) === 'swipe').indexOf(c); return k < 1 ? 0 : [2, 1, 3, 4][(k - 1) % 4]; };
+// Birds you could have met by now, with neighbours first, so nobody from the other side of the world turns up early.
+const nearby = b => { const p = PLACES.findIndex(x => x.id === b.place), l = shuffle(BIRDS.filter(x => x !== b && PLACES.findIndex(y => y.id === x.place) <= p)); return [...l.filter(x => x.place === b.place), ...l.filter(x => x.place !== b.place)]; };
+const kindOf = b => { const w = low(b.species).split(' ').pop(); return (w === 'booby' ? 'boobies' : w === 'albatross' ? 'albatrosses' : w === 'kākāpō' ? w : w + 's'); };
+const quote = b => line(any(BIOS[b.id].filter(t => t[0] !== '~')));
+const toast = (t, ok) => { view.querySelector('.toast')?.remove(); const n = document.createElement('p'); n.className = 'toast' + (ok ? ' yes' : ''); n.textContent = t; view.querySelector('.swipe,.round')?.append(n); say(t); later(() => n.remove(), 1900); };
+const ROUND = {
+  // Three questions about one bird. The invitation fills in as you go.
+  plan(b, near, ev) {
+    const Q = ['Where shall we go?', 'What’s for dinner?', 'What’s the big romantic move?'], H = ['Where', 'Dinner', 'Big move']; let k = 0;
+    ev.open(b, `Plan a date that ${an(low(b.species))} would love`, `<div class="invite"><h3>You’re invited!</h3>${H.map(h => `<p><b>${h}</b><span>…</span></p>`).join('')}</div><h2 id="ask"></h2><div class="opts" id="opts"></div>`);
+    const ask = () => {
+      const g = DATES[b.id][k][1].split(' '), used = new Set(), bad = [...near, ...shuffle(BIRDS)].filter(x => { const y = DATES[x.id][k][1].split(' '); if (x === b || y.some(z => g.includes(z) || used.has(z))) return false; y.forEach(z => used.add(z)); return true; }).slice(0, 2);
+      $('#ask').textContent = Q[k]; $('#opts').innerHTML = shuffle([b, ...bad]).map(x => `<button class="opt" data-b="${x.id}">${DATES[x.id][k][0]}</button>`).join('');
+      $('#opts').querySelectorAll('.opt').forEach(o => { o.ok = o.dataset.b === b.id; });
+      let busy = false; $('#opts').onclick = e => {
+        const o = e.target.closest('.opt'); if (!o || o.disabled || busy) return;
+        if (!o.ok) { o.disabled = true; o.classList.add('why'); o.textContent = `No, that’s one for ${an(low(BY[o.dataset.b].species))}`; say(o.textContent); return ev.miss(); }
+        busy = true; o.classList.add('right'); const p = view.querySelectorAll('.invite p')[k]; p.classList.add('on'); p.lastChild.textContent = DATES[b.id][k][0]; ev.hit(k); k++; later(k < 3 ? ask : ev.done, 750);
+      };
+    };
+    ask();
+  },
+  // Texts from unknown numbers. Work out which bird sent each one.
+  texts(b, near, ev) {
+    const from = shuffle([b, ...near.slice(0, 2)]); let k = 0;
+    ev.open(b, `${b.name} lost all the phone numbers. Who sent each text?`, `<div class="chatlog" id="log"></div><div class="faces" id="opts"></div>`);
+    const ask = () => {
+      const f = from[k], all = shuffle([f, ...shuffle([b, ...near].filter(x => x !== f)).slice(0, 3)]);
+      $('#log').insertAdjacentHTML('beforeend', `<div class="txt"><i>?</i><p>${quote(f)}</p></div>`); $('#log').scrollTop = 9999; const row = $('#log').lastChild; say(row.textContent); if (k) good(k);
+      $('#opts').innerHTML = all.map(x => `<button class="opt" data-b="${x.id}">${bird(x.id)}<span>${x.species}</span></button>`).join('');
+      $('#opts').querySelectorAll('.opt').forEach(o => { o.ok = o.dataset.b === f.id; });
+      let busy = false; $('#opts').onclick = e => {
+        const o = e.target.closest('.opt'); if (!o || o.disabled || busy) return;
+        if (!o.ok) { o.disabled = true; o.classList.add('nah'); toast(`Not ${an(low(BY[o.dataset.b].species))}. Try again!`); return ev.miss(); }
+        busy = true; o.classList.add('right'); row.classList.add('on'); row.firstChild.outerHTML = bird(f.id); if (f === b) toast(`${an(low(b.species)).replace(/^a/, 'A')}! That’s the one for ${b.name}.`, true); ev.hit(k); k++; later(k < from.length ? ask : ev.done, f === b ? 1300 : 800);
+      };
+    };
+    ask();
+  },
+  // Three birds and three muddled-up dates. One date may have sent a voice note.
+  couples(b, near, ev) {
+    const l = shuffle([b, ...near.slice(0, 2)]), v = S.sound && shuffle(l.filter(x => CALLS[x.id]))[0]; let on = null, left = 3;
+    ev.open(b, 'The party guests are all muddled up. Tap a bird, then its perfect date', `<div class="pairs"><div>${l.map(x => `<button class="guest" data-b="${x.id}" aria-label="${x.species}">${bird(x.id)}<span>${x.species}</span></button>`).join('')}</div><div>${shuffle(l).map(x => `<button class="seat" data-s="${x.id}"${x === v ? ` data-call="${x.id}1" aria-label="Voice note"` : ''}>${x === v ? `<i class="tri"></i>${WAVE}` : `“${quote(x)}”`}</button>`).join('')}</div></div>`);
+    const pick = g => { on = g; view.querySelectorAll('.guest').forEach(x => x.classList.toggle('on', x === g)); };
+    $('#ring').onclick = e => {
+      const g = e.target.closest('.guest'), t = e.target.closest('.seat'); if (g && !g.disabled) { good(); return pick(g); }
+      if (!t || t.disabled) return; if (!on) return toast('Tap a bird first');
+      if (on.dataset.b !== t.dataset.s) { t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); toast(`${an(low(BY[on.dataset.b].species)).replace(/^a/, 'A')} would never say that!`.replace('say that', t.dataset.call ? 'sound like that' : 'say that')); return ev.miss(); }
+      t.disabled = on.disabled = true; t.classList.add('done'); on.classList.add('done'); t.insertAdjacentHTML('beforeend', bird(t.dataset.s, '', 'mini')); pick(null); ev.hit(3 - left); if (!--left) later(ev.done, 900);
+    };
+  },
+  // Memory cards: find the picture and the name that go together. Name cards play the real call.
+  flip(b, near, ev, pairs = 4) {
+    const l = [b, ...near].slice(0, pairs), max = l.length * 2 + 1, cards = shuffle(l.flatMap(x => [[x, 0], [x, 1]])); let up = [], turns = 0, left = l.length, busy = false;
+    ev.open(b, 'Turn over two cards. Match each bird to its name and call', `<p class="turns" id="turns"></p><div class="cards${l.length > 5 ? ' many' : ''}">${cards.map((c, i) => `<button class="flip" data-i="${i}" aria-label="Card ${i + 1}"><span class="bk">${heart('#ff9db3')}</span><span class="ft">${c[1] ? `<b>${c[0].species}</b>${CALLS[c[0].id] ? WAVE : ''}` : bird(c[0].id)}</span></button>`).join('')}</div>`);
+    const tell = () => { $('#turns').textContent = turns ? `Turn ${turns}` : `Finish in ${max} turns for full marks`; }; tell();
+    view.querySelectorAll('.flip').forEach((x, i) => { x.b = cards[i][0].id; });
+    view.querySelector('.cards').onclick = e => {
+      const x = e.target.closest('.flip'); if (!x || busy || x.classList.contains('up')) return; const c = cards[x.dataset.i]; x.classList.add('up'); x.setAttribute('aria-label', c[0].species + (c[1] ? ', name' : ', picture')); up.push(x);
+      if (c[1] && S.sound && CALLS[c[0].id]) sing(c[0].id + 1, x); else good();
+      if (up.length < 2) return; turns++; tell(); const [p, q] = up; up = [];
+      if (p.b === q.b) { p.classList.add('done'); q.classList.add('done'); left--; ev.hit(l.length - 1 - left); if (!left) { busy = true; if (turns > max) ev.miss(true); later(() => ev.done(turns), 1300); } return; }
+      busy = true; later(() => { p.classList.remove('up'); q.classList.remove('up'); busy = false; }, 1100);
+    };
+  }
+};
+const roundShell = (b, rule, html, who, tab, back) => show(`<section class="case round" data-place="${b.place}">${scene(b.place)}<div class="top">${bird(b.id, look({ bird: b }), 'star idle')}<div class="bubble"><strong>${who}</strong>${b.species}</div>${callBtn(b.id, '<span>Call</span>', 'round')}</div><p class="rule">${rule}</p><div class="ring" id="ring">${html}</div></section>`, tab, true, back);
+const whoIs = c => c.n ? `${c.bird.name}’s ${KIN[c.n]}, ${NAMES[(CASES.indexOf(c) * 7) % NAMES.length]}` : c.bird.name;
 function play(id) {
-  cur = CASE[id]; misses = 0; const b = cur.bird, p = PLACES.findIndex(x => x.id === b.place), sp = low(b.species), short = sp.split(' ').pop(), { deck, spare } = dealFor(cur, p), GOAL3 = 3;
-  const who = cur.n ? `${b.name}’s ${KIN[cur.n]}, ${NAMES[(CASES.indexOf(cur) * 7) % NAMES.length]}` : b.name, max = S.self === 'romantic' ? 4 : 3;
+  cur = CASE[id]; misses = 0; const c = cur, b = c.bird, m = modeOf(c); if (m === 'swipe') return swiping(id);
+  ROUND[m](b, nearby(b), {
+    open: (x, rule, html) => roundShell(x, rule, html, whoIs(c), 'case', () => place(b.place)),
+    hit(n) { S.matches++; good(n * 3); burst(10, innerWidth / 2, innerHeight * .4); act('rise'); quest('swipe', 1); save(); shell(); },
+    miss(quiet) { misses++; if (quiet) return; S.streak = 0; save(); bad(); act('shake'); if (navigator.vibrate) navigator.vibrate(60); },
+    done: () => matched({ plan: 'What a date!', texts: 'Found the one!', couples: 'All paired up!', flip: 'It’s a match!' }[m])
+  });
+}
+function matched(title = 'It’s a match!') {
+  const c = cur, b = c.bird, who = whoIs(c); if (!misses) S.seeds += 10; save();
+  show(`<section class="loot itsa" data-place="${b.place}"><h2>${title}</h2><div class="duo">${bird(b.id, look({ bird: b }))}${heart()}${mateArt(b, 'mate')}</div><p>${c.n ? `${who.split(', ')[1]} is in love.` : `${b.name} has met someone special.`}${misses ? '' : ' No mistakes, so here are 10 seeds!'}</p>
+    <button class="chat" id="on">${bird(b.id, look(c))}<span><b>New message from ${b.name}</b>${c.say}</span></button><button class="main" id="on2">Help ${b.name}</button></section>`, 'case', true, () => place(b.place));
+  yay(); burst(36); say(title); $('#on').onclick = $('#on2').onclick = () => { good(); moment(c.id); };
+}
+// The same rounds from the Games tab, with any birds you've met.
+const ARCADE = { plan: [3, 9], couples: [3, 9], texts: [3, 9], flip: [1, 0] };
+function arcade(m) {
+  const [rounds, total] = ARCADE[m], know = shuffle(met()); let r = 0, slipsHere = 0; loot = [];
+  const next = () => {
+    const b = know[r % know.length];
+    ROUND[m](b, shuffle(know.filter(x => x !== b)), {
+      open: (x, rule, html) => roundShell(x, rule, html, rounds > 1 ? `Round ${r + 1} of ${rounds}` : MODES[m], 'games', games),
+      hit(n) { good(n * 3); act('rise'); }, miss(quiet) { if (!quiet) { slipsHere++; bad(); act('shake'); } },
+      done(turns) {
+        if (++r < rounds) return next();
+        const score = m === 'flip' ? turns : Math.max(0, total - slipsHere), was = S.tops[m], best = !was || (m === 'flip' ? score < was : score > was), seeds = m === 'flip' ? Math.max(5, 30 - turns) : score * 2;
+        if (best) S.tops = { ...S.tops, [m]: score }; S.seeds += seeds; save();
+        show(`<section class="loot"><div class="art">${you()}</div><h2>${best ? 'New best score!' : 'Lovely work!'}</h2><p class="num">${m === 'flip' ? `${score} turns` : `${score} of ${total}`}</p><p>+${seeds} seeds.</p><button class="main" id="on">Play again</button><button class="quiet" data-go="games">Back to games</button></section>`, 'games', true, games);
+        yay(); if (best) burst(30); $('#on').onclick = () => arcade(m);
+      }
+    }, m === 'flip' ? Math.min(6, know.length) : undefined);
+  };
+  next();
+}
+// Swipe through dating profiles to find three that suit.
+function swiping(id) {
+  const style = styleOf(cur), b = cur.bird, p = PLACES.findIndex(x => x.id === b.place), sp = low(b.species), { deck, spare } = dealFor(cur, p, style), GOAL3 = 3;
+  const who = whoIs(cur), max = S.self === 'romantic' ? 4 : 3;
   let made = 0, lives = max, free = S.self === 'brain' ? 1 : 0, busy = false, card = null, drag = null, name = CASES.indexOf(cur) * 3;
-  const rule = ['Swipe right on ' + (short === 'booby' ? 'boobies' : short === 'albatross' ? 'albatrosses' : short + 's') + ', left on everyone else', `Watch for catfish: right photo, wrong life story`, CALLS[b.id] ? `Blind dates! Listen and read. Who’s ${an(sp)}?` : `Blind dates! Who sounds like ${an(sp)}?`, `Real ${sp} or not? Read carefully`, `Blind dates and catfish. Trust nobody!`][cur.n].replace('kākāpōs', 'kākāpō');
+  const rule = ['Swipe right on ' + kindOf(b) + ', left on everyone else', `Watch for catfish: right photo, wrong life story`, CALLS[b.id] ? `Blind dates! Listen and read. Who’s ${an(sp)}?` : `Blind dates! Who sounds like ${an(sp)}?`, `Real ${sp} or not? Read carefully`, `Blind dates and catfish. Trust nobody!`][style];
   show(`<section class="case swipe" data-place="${b.place}">${scene(b.place)}<div class="top">${bird(b.id, look({ bird: b }), 'star idle')}<div class="bubble"><strong>${who}</strong>${b.species}, single</div>${callBtn(b.id, '<span>Call</span>', 'round')}</div>
     <p class="rule">${rule}</p><div class="count"><span id="made"></span><span id="lives"></span></div>
     <div class="deck" id="deck" tabindex="0" role="group" aria-label="Dating profiles. Left arrow for no, right arrow for yes."></div>
@@ -215,14 +325,13 @@ function play(id) {
     box.innerHTML = (deck[1] ? `<article class="dcard under">${face(deck[1], 1)}</article>` : '') + `<article class="dcard${made + misses || count(S.solved) ? '' : ' teach'}">${face(deck[0], 0)}</article>`;
     card = box.lastChild; busy = false; card.d = deck[0]; say(deck[0].voice ? 'Voice note. Who is calling?' : `${deck[0].blind ? 'Photo hidden' : deck[0].art.species}. ${line(deck[0].t)}`); const c = card, v = deck[0].voice; if (v && S.sound) later(() => { if (c === card && !busy && !$('.over')) sing(v, c.querySelector('.call')); }, 350);
   };
-  const toast = (t, ok) => { view.querySelector('.toast')?.remove(); const n = document.createElement('p'); n.className = 'toast' + (ok ? ' yes' : ''); n.textContent = t; view.querySelector('.swipe').append(n); later(() => n.remove(), 1900); };
   const lean = (dx, dy = 0) => { card.style.transform = `translate(${dx}px,${dy}px) rotate(${dx / 16}deg)`; card.style.setProperty('--y', Math.max(0, Math.min(1, dx / 90))); card.style.setProperty('--n', Math.max(0, Math.min(1, -dx / 90))); };
   function swipe(yes) {
     if (busy) return; busy = true; hush(); const d = deck.shift(), species = low(d.from.species), right = yes === d.ok; card.classList.add('off'); card.classList.remove('teach'); lean((yes ? 1 : -1) * Math.max(500, view.clientWidth));
     if (right) {
       if (yes) { made++; S.matches++; good(made * 3); burst(12, innerWidth / 2, innerHeight * .45); act('rise'); pop(['', 'Match!', 'Another!', ''][made]); toast(`Yes! That was ${an(sp)}.`, true); quest('swipe', 1); save(); shell(); }
       else { good(); toast(d.fake ? `Catfish! That was ${an(species)}’s story.` : `Right! That was ${an(species)}.`, true); }
-      bar(); return later(made === GOAL3 ? matched : deal, made === GOAL3 ? 700 : 260);
+      bar(); return later(made === GOAL3 ? () => matched() : deal, made === GOAL3 ? 700 : 260);
     }
     misses++; lives--; S.streak = 0; save(); bad(); act('shake'); if (navigator.vibrate) navigator.vibrate(60); bar();
     later(() => sheet(`<div class="duo">${mateArt(d.from)}</div><h2>${d.ok ? 'That was a good one!' : d.fake ? 'Catfished!' : 'Not a match!'}</h2><p>${d.voice ? `That was the call of ${an(species)}. ${CALLS[d.from.id].say}.</p>${callBtn(d.from.id, 'Hear it again', '', d.voice.slice(-1))}<p>` : d.ok ? `“${line(d.t)}” is true of ${an(sp)}.` : `${d.fake ? `The photo was ${an(sp)}, but only ${an(species)}` : `That’s ${an(species)}. Who else`} would say “${line(d.t)}”${d.fake ? '' : '?'}`}</p><button class="main" id="more">${lives ? 'Got it' : 'Oh dear'}</button>`, () => {
@@ -231,12 +340,6 @@ function play(id) {
     }), 260);
   }
   function sheet(html, done) { const o = document.createElement('div'); o.className = 'over'; o.innerHTML = `<div class="sheet">${html}</div>`; view.querySelector('.swipe').append(o); $('#more').onclick = () => { o.remove(); done(); }; $('#more').focus({ preventScroll: true }); }
-  function matched() {
-    const wow = !misses; if (wow) S.seeds += 10; save();
-    show(`<section class="loot itsa" data-place="${b.place}"><h2>It’s a match!</h2><div class="duo">${bird(b.id, look({ bird: b }))}${heart()}${mateArt(b, 'mate')}</div><p>${cur.n ? `${who.split(', ')[1]} has three dates this week.` : `${b.name} has met someone special.`}${wow ? ' No mistakes, so here are 10 seeds!' : ''}</p>
-      <button class="chat" id="on">${bird(b.id, look(cur))}<span><b>New message from ${b.name}</b>${cur.say}</span></button><button class="main" id="on2">Help ${b.name}</button></section>`, 'case', true, () => place(b.place));
-    yay(); burst(36); say('It’s a match!'); $('#on').onclick = $('#on2').onclick = () => { good(); moment(id); };
-  }
   $('#yes').onclick = () => swipe(true); $('#no').onclick = () => swipe(false);
   $('#file').onclick = () => { if (busy) return; const l = b.cases.filter(c => S.solved[c.id]); sheet(`<h2>${b.species} file</h2>${CALLS[b.id] ? `${callBtn(b.id, 'Play its call')}<p>${CALLS[b.id].say}.</p>` : ''}${l.length ? `<ul class="facts">${l.map(c => `<li>${c.fact}</li>`).join('')}</ul>` : `<p>Lives in: ${b.home}.</p><p>Help ${b.name} and every fact you win is kept here. They’ll help you spot fakes.</p>`}<button class="main" id="more">Close</button>`, () => {}); };
   $('#peg').onclick = () => { if (busy || card.told) return; card.told = 1; if (free) free--; else { S.seeds -= 15; save(); shell(); } bar(); const d = deck[0]; toast(d.ok ? 'Peg says: “Ooh, yes. That’s the one.”' : `Peg says: “Hmm. That sounds more like ${an(low(d.from.species))}.”`, d.ok); };
@@ -380,7 +483,7 @@ function win(title) {
   if (!old && got(b) === 3) loot.push({ art: thing(b.present[0]), h: `${b.name} brought you a present`, p: `<b>${b.present[1]}.</b> ${b.present[2]}` });
   if (!old && got(b) === 5) { S.seeds += 25; loot.push({ art: bird(b.id, b.id === 'mandarin' ? '' : ''), h: `${b.name} is in love!`, p: `That’s all five chapters. The happy couple are moving into your love tree, and here are 25 seeds to say thanks.`, love: b }); }
   if (at(b.place).every(x => got(x) === 5) && !S.stamps[p.id]) { S.stamps[p.id] = 1; S.seeds += 100; S.eggs++; loot.push({ art: scene(p.id).replace('class="scene"', 'style="border-radius:24px"'), h: `${p.name}: complete!`, p: 'Everybody here is in love. You get 100 seeds and an egg to hatch.' }); }
-  PLACES.filter(isOpen).slice(open0).forEach(x => loot.push({ art: scene(x.id).replace('class="scene"', 'style="border-radius:24px"'), h: `New place: ${x.name}`, p: `Peg says: “${x.hi}”`, go: x.id }));
+  PLACES.filter(isOpen).slice(open0).forEach(x => loot.push({ art: scene(x.id).replace('class="scene"', 'style="border-radius:24px"'), h: `Percy’s trail: ${x.name}`, p: x.hi, go: x.id }));
   if (rank() > r0) loot.push({ art: you(), h: `New rank: ${RANKS[rank()][1]}`, p: `Word is spreading about you, ${esc(S.name)}.` });
   if (!old) quest('help', 1);
   if (unread() && !letter0) loot.push({ letter: true });
@@ -389,7 +492,7 @@ function win(title) {
   title ||= any(clean ? ['Nailed it!', 'Love is in the air!', 'Smooth work!', 'You’re a natural!', 'What a pro!'] : ['Got there in the end!', 'All’s well that ends well!']);
   const c = nextOn(b.place);
   show(`<section class="case win" data-place="${b.place}"><div class="stage">${scene(b.place)}${bird(b.id, male)}${cur.art ? bird(...cur.art, 'mate') : solo ? '' : bird(b.id, b.id === 'mandarin' ? 'f' : mateOf(b), 'mate')}${callBtn(b.id, '<span>Call</span>', 'round')}</div>
-    <div class="play"><h2>${title}</h2>${starRow(stars)}${stars < 3 ? `<p class="tip">${[misses && 'swipe without a mistake', !clean && 'get the answer first time'].filter(Boolean).join(' and ').replace(/^./, x => x.toUpperCase())} for more stars</p>` : ''}<p class="fact">${cur.fact}</p>
+    <div class="play"><h2>${title}</h2>${starRow(stars)}${stars < 3 ? `<p class="tip">${[misses && 'find the match without a mistake', !clean && 'get the answer first time'].filter(Boolean).join(' and ').replace(/^./, x => x.toUpperCase())} for more stars</p>` : ''}<p class="fact">${cur.fact}</p>
     <div class="reward">${plume(cur)}<p><b>${old ? '' : '+1 feather, '}+${earn} seeds</b>${clean && S.streak > 1 ? `${S.streak} right first time in a row!` : `“${any(self().win)}”`}</p></div>
     <div class="foot"><button class="main" id="on">${loot.length ? 'Open your reward' : c ? 'Next client' : 'Keep going'}</button><button class="quiet" id="off">${loot.length ? '&nbsp;' : `Back to the path`}</button></div></div></section>`, 'case', true, () => place(b.place));
   burst(18); say(title + ' ' + cur.fact); if (clean && S.streak > 2) pop(`${S.streak} in a row!`);
@@ -416,11 +519,16 @@ function letter(done = map) {
 /* ---------- games ---------- */
 function games() {
   newDay(); const n = count(S.solved), todo = CASES.filter(c => S.solved[c.id] && !S.gold[c.id]).length;
-  show(`<section class="page"><h2>Games</h2><div class="list" style="margin-top:10px">
-    <button class="card star-card" data-go="ears"><span class="earart">${WAVE}</span><span><h3>Who’s calling?</h3>Real recordings. Can you name the bird? Best score: <b>${S.ears} of 8</b></span></button>
-    <button class="card${S.eggs ? '' : ' locked'}" data-go="hatch"${S.eggs ? '' : ' disabled'}>${egg('#ffd0dc', '#e0245e', 5)}<span><h3>${S.eggs ? `Hatch ${S.eggs > 1 ? `${S.eggs} eggs` : 'today’s egg'}` : 'No eggs left'}</h3>${S.eggs ? 'Who’s inside? Tap to find out.' : 'A new one arrives tomorrow. Quests win more.'}</span></button>
-    <button class="card${n < 5 ? ' locked' : ''}" data-go="rush"${n < 5 ? ' disabled' : ''}>${bird('barnowl')}<span><h3>Speed dating</h3>${n < 5 ? `Opens at 5 feathers. You have ${n}.` : `60 seconds. Who said it? Best score: <b>${S.speed}</b>`}</span></button>
-    <button class="card${n < 3 ? ' locked' : ''}" data-go="quiz"${n < 3 ? ' disabled' : ''}>${feather('', '', 0, 1)}<span><h3>Golden quiz</h3>${n < 3 ? `Opens at 3 feathers. You have ${n}.` : todo ? `Remember a fact and its feather turns gold. ${todo} to go.` : 'All gold! Play to keep them fresh.'}</span></button></div>
+  const tile = (go, art, h, t, off) => `<button class="tile${off ? ' locked' : ''}" ${go}${off ? ' disabled' : ''}><span class="pic2">${art}</span><h3>${h}</h3>${t}</button>`, top = (m, t) => S.tops[m] ? `Best: <b>${S.tops[m]}${m === 'flip' ? ' turns' : ` of ${ARCADE[m][1]}`}</b>` : t;
+  show(`<section class="page"><h2>Games</h2><div class="tiles">
+    ${tile('data-go="hatch"', egg('#ffd0dc', '#e0245e', 5), S.eggs ? `Hatch ${S.eggs > 1 ? `${S.eggs} eggs` : 'today’s egg'}` : 'No eggs left', S.eggs ? 'Who’s inside?' : 'New one tomorrow', !S.eggs)}
+    ${tile('data-go="ears"', `<span class="earart">${WAVE}</span>`, 'Who’s calling?', S.ears ? `Best: <b>${S.ears} of 8</b>` : 'Name that bird call')}
+    ${tile('data-arcade="plan"', bird('robin') + thing('letter'), 'Date planner', top('plan', 'Plan three perfect dates'))}
+    ${tile('data-arcade="flip"', `<span class="mincards"><i>${heart('#ff9db3')}</i><i>${bird('jackdaw')}</i></span>`, 'Flip and match', top('flip', 'Find the pairs'))}
+    ${tile('data-arcade="couples"', bird('longtail') + heart() + bird('longtail', '', 'mate'), 'Party pairs', top('couples', 'Untangle the guests'))}
+    ${tile('data-arcade="texts"', '<span class="txt"><i>?</i><p>Hey you</p></span>', 'Mystery texts', top('texts', 'Who sent that?'))}
+    ${tile('data-go="rush"', bird('barnowl'), 'Speed dating', n < 5 ? `Opens at 5 feathers` : S.speed ? `Best: <b>${S.speed}</b>` : '60 seconds. Go!', n < 5)}
+    ${tile('data-go="quiz"', feather('', '', 0, 1), 'Golden quiz', n < 3 ? `Opens at 3 feathers` : todo ? `${todo} feathers to turn gold` : 'All gold!', n < 3)}</div>
     <h3 style="font-size:26px;margin:18px auto 8px">Today’s quests</h3><p>${S.q.done ? 'All done! New quests tomorrow.' : 'Finish them all for 50 seeds and an extra egg.'}</p>
     ${QUESTS.map(([k, m, t]) => { const v = Math.min(S.q[k] || 0, m); return `<div class="quest${v >= m ? ' ok' : ''}">${t}: ${v} of ${m}<div class="bar"><i style="width:${v / m * 100}%"></i></div></div>`; }).join('')}</section>`, 'games');
 }
@@ -515,7 +623,7 @@ function album() {
   const n = count(S.solved), PART = {
     feathers: () => `<p>${n} of ${CASES.length}. Tap a feather to read its fact or replay it for more stars. You have ${starSum()} of ${CASES.length * 3} stars.</p><div class="list">${BIRDS.map(b => met().includes(b)
       ? `<article class="card">${bird(b.id)}<div><h3>${b.name}</h3>${b.species}. ${b.home}${CALLS[b.id] ? `<br>${callBtn(b.id, 'Call')} ${CALLS[b.id].say}.` : ''}<div class="row">${b.cases.map(c => S.solved[c.id] ? `<button data-fact="${c.id}" aria-label="${c.stage} feather${S.gold[c.id] ? ', gold' : ''}">${plume(c)}</button>` : `<span>${plume(c)}</span>`).join('')}</div></div></article>`
-      : `<article class="card locked">${bird(b.id)}<div><h3>Who’s this?</h3>Lives in ${PLACES.find(p => p.id === b.place).name.replace('The ', 'the ')}</div></article>`).join('')}</div>`,
+      : `<article class="card locked">${bird(b.id)}<div><h3>Who’s this?</h3>Find them at: ${PLACES.find(p => p.id === b.place).name}</div></article>`).join('')}</div>`,
     love: () => `<p>Finish all five chapters and the couple moves in. ${BIRDS.filter(b => got(b) === 5).length} of ${BIRDS.length} so far.</p><div class="tree"><svg class="crown" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true"><path d="M180 400Q196 300 184 200H220Q208 300 226 400Z" fill="#7a3b3f"/><path d="M200 380C40 270 -20 150 30 70C70 0 170 10 200 80C230 10 330 0 370 70C420 150 360 270 200 380Z" fill="#e0245e" opacity=".55"/></svg><div class="couples">${BIRDS.map(b => { const ok = got(b) === 5; return `<div class="couple${ok ? '' : ' locked'}"><div>${bird(b.id, '', ok ? 'idle' : '')}${bird(b.id, b.id === 'mandarin' ? 'f' : mateOf(b), 'mate')}</div>${ok ? b.name : `${got(b)} of 5`}</div>`; }).join('')}</div></div>`,
     presents: () => `<p>A bird brings you something after three chapters.</p><div class="gifts">${BIRDS.map(b => got(b) >= 3 ? `<article class="gift">${thing(b.present[0])}<b>${b.present[1]}</b>From ${b.name}. ${b.present[2]}</article>` : `<article class="gift locked">${thing(b.present[0])}<b>A mystery</b>${got(b)} of 3 chapters</article>`).join('')}</div>`,
     eggs: () => `<p>${S.cards.length} of ${EGGS.length}. You get a new egg every day you visit.</p><div class="list">${S.cards.map(i => `<article class="card">${egg('#fff3c4', '#ffb52e', i + 2)}<div><h3>${EGGS[i][0]}</h3>${EGGS[i][1]}</div></article>`).join('') || '<article class="card locked">' + egg('#ccc', '#999') + '<div><h3>None yet</h3>Hatch your first egg in Games.</div></article>'}</div>`,
@@ -542,7 +650,7 @@ function youPage() {
 const GO = { install, ears, credits, map, games, album, you: youPage, quiz, rush, hatch, letter: () => letter() };
 $('#home').onclick = () => map(); $('#back').onclick = () => goBack && goBack();
 document.addEventListener('click', e => {
-  const t = k => { const x = e.target.closest(`[data-${k}]`); return x && !x.disabled && x.dataset[k]; }; let v;
+  const t = k => { const x = e.target.closest(`[data-${k}]`); return x && !x.disabled && x.dataset[k]; }; let v; if ((v = t('arcade'))) return good(), arcade(v);
   if (v = t('call')) sing(v, e.target.closest('.call'));
   else if (v = t('go')) GO[v]();
   else if (v = t('travel')) travel(v);

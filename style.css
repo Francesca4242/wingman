@@ -268,3 +268,38 @@ header{padding-top:max(2px,env(safe-area-inset-top,0px))}
 .win .stage>.call{position:absolute;right:12px;top:12px;z-index:3}
 .cast .bird{width:min(41vw,36vh)}.cast>.heart,.cast>.broken{position:absolute;left:50%;bottom:min(39vw,34vh);translate:-50% 0;height:auto}.cast>.reward-row{align-self:flex-end;margin-bottom:min(12vw,10vh)}
 @media(max-height:480px) and (orientation:landscape){.toast{left:27%;max-width:50%}.cast .bird{width:min(20vw,44vh)}}
+
+/* map: one stop at a time */
+.land .label em{font-style:normal;font-size:13px;font-weight:900;color:var(--hot);display:block;line-height:1.3}.land.shut .label em{color:var(--sun)}
+.fog{min-height:84px;display:grid;place-content:center;text-align:center;background:linear-gradient(#fff,#ffeef0);font-size:15px;padding:10px}.fog b{font-size:17px;font-weight:900}
+.go .main small{display:block;font-size:14px;font-weight:800;line-height:1.1;opacity:.9}.go .main{padding-block:6px}
+.sign p{text-wrap:balance}
+/* the other rounds */
+.case.round{position:relative;background:linear-gradient(var(--a),var(--b));overflow:hidden}.round>*:not(.scene):not(.toast){position:relative}.round>.scene{opacity:.5}
+.ring{flex:1;min-height:0;overflow:auto;width:100%;max-width:460px;margin:0 auto;padding:6px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.ring .opts{flex:1;max-height:270px;align-content:stretch}.ring .opt{background:#fff;box-shadow:0 4px 0 #45102f2e;text-align:center}.ring .opt.right{background:#bdeccf}.ring .opt.why{background:var(--ink)}
+.ring h2{font-size:26px;text-align:center}
+.invite{background:#fff;border-radius:22px;padding:12px 18px 14px;box-shadow:0 5px 0 #45102f2e;border:3px dashed #ffc3cf}.invite h3{text-align:center;font-size:24px;color:var(--hot)}
+.invite p{display:grid;grid-template-columns:78px 1fr;gap:8px;padding:5px 0;line-height:1.2;font-size:16px;min-height:30px}.invite b{font-weight:900}.invite span{opacity:.4}.invite .on span{opacity:1;font-weight:800;color:var(--hot2);animation:pop .4s}
+.chatlog{flex:1;min-height:90px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.txt{display:flex;align-items:flex-end;gap:8px;animation:pop .35s;text-align:left}.txt>i{font:700 26px/46px "Oleo Script",serif;width:46px;height:46px;border-radius:50%;background:var(--deep);color:#fff;text-align:center;flex:none}.txt>.bird{width:46px;flex:none}
+.txt p{background:#fff;border-radius:20px 20px 20px 5px;padding:10px 16px;font-weight:800;font-size:17px;line-height:1.25;box-shadow:0 3px 0 #45102f26;margin:0}.txt.on p{background:#bdeccf}
+.faces{display:grid;grid-template-columns:1fr 1fr;gap:10px}.faces .opt{padding:6px;font-size:15px;min-height:0}.faces .bird{width:min(76px,11vh);margin:0 auto 2px}.faces .nah{opacity:.35}
+.pairs{flex:1;display:grid;grid-template-columns:104px 1fr;gap:14px;max-height:470px}.pairs>div{display:grid;grid-auto-rows:1fr;gap:10px}
+.guest,.seat{border-radius:20px;background:#fff;box-shadow:0 4px 0 #45102f2e;font-weight:800;line-height:1.2;transition:transform .12s;position:relative}.guest{padding:6px 4px;font-size:13px}.guest .bird{width:min(70px,10vh);margin:0 auto}
+.guest.on{background:var(--sun);transform:scale(1.05)}.seat{padding:8px 14px;font-size:16px;text-align:left;display:flex;align-items:center;gap:10px}.seat .wave{height:26px;width:auto}.seat[data-call]{background:var(--deep);color:#fff}
+.seat.done,.guest.done{background:#bdeccf;color:var(--ink);opacity:1}.seat .mini{width:44px;flex:none;margin-left:auto;animation:pop .35s}
+.turns{text-align:center;font-weight:800}
+.cards{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(72px,1fr);gap:10px;max-height:520px}.cards.many{grid-template-columns:repeat(3,1fr)}
+.flip{position:relative;perspective:700px;min-width:0}.flip span{position:absolute;inset:0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .32s;box-shadow:0 4px 0 #45102f2e;overflow:hidden;padding:4px}
+.flip .bk{background:var(--hot)}.flip .bk .heart{width:38px}.flip .ft{background:#fff;transform:rotateY(180deg)}.flip.up .bk{transform:rotateY(-180deg)}.flip.up .ft{transform:none}.flip.done .ft{background:#bdeccf}
+.flip .ft .bird{height:88%;width:auto;max-width:100%}.flip b{font-weight:900;font-size:16px;line-height:1.1;text-align:center}.many b{font-size:14px}.flip .wave{width:52px;height:26px;flex:none}
+/* games */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,200px),1fr));gap:12px;margin-top:10px}
+.tile{background:#fff;border-radius:22px;padding:10px 8px 14px;text-align:center;font-size:14px;line-height:1.25;box-shadow:0 4px 0 var(--soft2);transition:transform .1s}.tile:active{transform:scale(.96)}.tile h3{font-size:20px;line-height:1.15;margin-bottom:2px}.tile b{font-weight:900}
+.pic2{display:flex;align-items:center;justify-content:center;height:84px;gap:2px;margin-bottom:6px}.pic2>svg{height:78px;width:auto;max-width:48%}.pic2 .heart{height:24px}.pic2 .thing{height:42px}.pic2 .earart{width:74px;height:74px}
+.pic2 .txt p{font-size:15px;background:var(--soft)}.mincards{display:flex;gap:6px}.mincards i{width:50px;height:68px;border-radius:12px;background:var(--hot);display:grid;place-items:center;transform:rotate(-6deg)}.mincards i+i{background:var(--soft);transform:rotate(6deg)}.mincards .heart{width:26px;height:auto}.mincards .bird{width:44px}
+.tile.locked{background:#ffffff80;box-shadow:none}.tile.locked .pic2>svg{filter:brightness(0);opacity:.18}
+@media(max-height:620px){.invite{padding:8px 16px}.invite h3{font-size:20px}.invite p{padding:2px 0;min-height:24px;font-size:15px}.ring h2{font-size:22px}.ring .opt{min-height:46px}.ring{gap:8px}}
+@media(max-height:480px) and (orientation:landscape){.case.round{display:grid;grid-template:auto 1fr/38% 1fr}.round .ring{grid-area:1/2/3/3;max-width:none}.round .rule{align-self:start}.faces{grid-template-columns:repeat(4,1fr)}.cards,.cards.many{grid-template-columns:repeat(4,1fr)}.faces .bird{width:60px}.chatlog{min-height:60px}}
+@media(prefers-reduced-motion:reduce){.flip span{transition:none}.txt,.invite .on span,.seat .mini{animation:none}}
