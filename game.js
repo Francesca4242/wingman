@@ -1,36 +1,47 @@
 {
 const $ = s => document.querySelector(s), view = $('#view');
-const KEY = 'wingman-v1', FIRST = 3, GOAL = 8, LIVES = 3;
+const KEY = 'wingman-v1', GOAL = 9;
 const BY = Object.fromEntries(BIRDS.map(b => [b.id, b]));
-const CASES = BIRDS.flatMap(b => b.cases.map((c, i) => Object.assign(c, { id: b.id + '-' + i, bird: b, n: i })));
+const CASES = BIRDS.flatMap(b => b.cases.map((c, i) => Object.assign(c, { id: b.id + '-' + c.k, bird: b, n: i })));
 const CASE = Object.fromEntries(CASES.map(c => [c.id, c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const any = a => a[Math.random() * a.length | 0];
-const HEART = '<svg class="heart" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C4 24 0 16 2 9C5 0 16 0 20 8C24 0 35 0 38 9C40 16 36 24 20 35Z" fill="#c81e55"/></svg>';
-const HEART2 = HEART.replace('#c81e55', '#ff6f91');
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+// "European robin" keeps its capital, "Barn owl" becomes "barn owl" in the middle of a sentence.
+const low = t => /^(European|Atlantic|Laysan)/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
+const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const heart = (f = '#e0245e') => `<svg class="heart" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C4 24 0 16 2 9C5 0 16 0 20 8C24 0 35 0 38 9C40 16 36 24 20 35Z" fill="${f}"/></svg>`;
+const SEED = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1C22 12 24 22 19 28C15 32 9 32 5 28C0 22 2 12 12 1Z" fill="#ffd23a"/><path d="M12 7V25M7 14V24M17 14V24" stroke="#a86a00" stroke-width="2" stroke-linecap="round"/></svg>';
 
 /* ---------- saved progress ---------- */
-let S = { solved: {}, gold: {}, streak: 0, best: 0, queue: [], sound: true };
+const FRESH = { solved: {}, gold: {}, streak: 0, best: 0, sound: true, self: '', name: '', seeds: 0, hats: [], hat: '', letters: 0, stamps: {}, seen: {}, day: '', days: 0, eggs: 0, cards: [], speed: 0, matches: 0, stars: {}, q: { help: 0, quiz: 0, swipe: 0, done: false }, at: 'village' };
+let S = structuredClone(FRESH);
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const count = o => CASES.filter(c => o[c.id]).length;
-const openBirds = () => BIRDS.slice(0, FIRST + (count(S.solved) >> 1));
 const got = b => b.cases.filter(c => S.solved[c.id]).length;
+const next = b => b.cases.find(c => !S.solved[c.id]);
+const isOpen = p => count(S.solved) >= p.need;
+const at = id => BIRDS.filter(b => b.place === id);
+const met = () => BIRDS.filter(b => got(b) || isOpen(PLACES.find(p => p.id === b.place)));
 const rank = () => { const n = count(S.solved); let i = RANKS.length - 1; while (RANKS[i][0] > n) i--; return i; };
-// How the bird looks when it asks for help: Mandy is a female, and Muffin starts in his winter outfit.
-const look = c => c.look || (c.bird.id === 'mandarin' ? 'f' : '');
+const self = () => SELVES.find(x => x.id === S.self) || SELVES[0];
+const you = (cls = '') => hero(self().c, S.hat, cls);
 const plume = c => feather(...c.bird.c, c.n, S.gold[c.id]);
+const unread = () => LETTERS[S.letters] && count(S.solved) >= LETTERS[S.letters][0];
+// How a bird looks when it asks for help. Mandy is a female, and Muffin starts in his winter outfit.
+const look = c => c.look || (c.bird.id === 'mandarin' ? 'f' : '');
+const mateOf = b => ['bowerbird', 'kingfisher', 'manakin', 'lyrebird'].includes(b.id) ? 'f' : '';
 
-// Keep three different birds waiting. Birds you have helped least come first.
-function fillQueue() {
-  S.queue = S.queue.filter(id => CASE[id] && !S.solved[id]);
-  while (S.queue.length < 3) {
-    const busy = S.queue.map(id => CASE[id].bird);
-    const free = shuffle(openBirds().filter(b => got(b) < 3 && !busy.includes(b))).sort((a, b) => got(a) - got(b));
-    if (!free.length) break;
-    S.queue.push(free[0].cases.find(c => !S.solved[c.id]).id);
-  }
-  save();
+const QUESTS = [['help', 3, 'Help 3 new clients'], ['quiz', 3, 'Remember 3 facts in the quiz'], ['swipe', 9, 'Make 9 matches']];
+function newDay() {
+  const d = new Date(), t = [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
+  if (S.day === t) return;
+  S.day = t; S.days++; S.eggs++; S.q = { help: 0, quiz: 0, swipe: 0, done: false }; save();
+}
+function quest(k, n) {
+  S.q[k] = (S.q[k] || 0) + n;
+  if (!S.q.done && QUESTS.every(q => S.q[q[0]] >= q[1])) { S.q.done = true; S.eggs++; S.seeds += 50; loot.push({ art: egg('#ffd0dc', '#e0245e', 5), h: 'Quests complete!', p: 'You did all of today’s quests. Here are 50 seeds and a bonus egg to hatch.' }); }
 }
 
 /* ---------- sound: little synthesised chirps ---------- */
@@ -47,115 +58,255 @@ function chirp(notes, len = .09, type = 'sine') {
     });
   } catch (e) {}
 }
-const good = () => chirp([1300, 1700]), bad = () => chirp([320, 230], .15, 'triangle'), yay = () => chirp([1000, 1300, 1600, 2100, 1700, 2300]);
+const good = (n = 0) => chirp([1200 + n * 90, 1600 + n * 90]), bad = () => chirp([320, 230], .15, 'triangle'), yay = () => chirp([1000, 1300, 1600, 2100, 1700, 2300]);
+function burst(n = 16, x = innerWidth / 2, y = innerHeight * .3) {
+  $('#fx').insertAdjacentHTML('beforeend', Array.from({ length: n }, () => heart(any(['#e0245e', '#ff6f91', '#ffd23a', '#fff'])).replace('class="heart"', `style="left:${x - 13}px;top:${y}px;--x:${Math.random() * 340 - 170}px;--y:${Math.random() * 300 - 190}px;--r:${Math.random() * 200 - 100}deg;--s:${.5 + Math.random()}"`)).join(''));
+  setTimeout(() => { $('#fx').replaceChildren(); }, 1200);
+}
+
+// Big words that pop up and float away.
+function pop(t) { $('#fx').insertAdjacentHTML('beforeend', `<div class="shout">${t}</div>`); chirp([800, 1000, 1200, 1600], .06); }
 
 /* ---------- shell ---------- */
-let tab = 'home', timers = [];
-const later = (f, ms) => timers.push(setTimeout(f, ms));
+let tab = '', timers = [], loot = [], goBack = null;
+const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t; };
+const stop = () => { timers.forEach(clearTimeout); timers = []; };
 const say = t => { $('#live').textContent = t; };
-function show(html, t) {
-  timers.forEach(clearTimeout); timers = [];
-  tab = t; view.innerHTML = html; view.scrollTop = 0; view.focus({ preventScroll: true }); shell();
+const mode = (inside, back) => { document.body.classList.toggle('in', !!inside); goBack = back || null; $('#back').hidden = !back; };
+function show(html, t, inside, back) {
+  stop(); view.onkeydown = null; tab = t; mode(inside, back); view.innerHTML = html; view.scrollTop = 0; view.focus({ preventScroll: true });
+  view.querySelectorAll('.idle').forEach(b => { b.style.animationDelay = -Math.random() * 3.6 + 's'; b.querySelectorAll('.eye').forEach(e => { e.style.animationDelay = b.style.animationDelay; }); });
+  shell();
 }
+let shown = {};
 function shell() {
-  $('#stats').innerHTML = `<span aria-label="First-try streak: ${S.streak}">${HEART2}${S.streak}</span><span aria-label="Feathers: ${count(S.solved)} of ${CASES.length}">${feather('#ff8a5c', '#ffd23a', 0)}${count(S.solved)}/${CASES.length}</span>`;
-  $('#sound').textContent = S.sound ? 'Sound on' : 'Sound off'; $('#sound').setAttribute('aria-pressed', S.sound);
-  const q = CASES.filter(c => S.solved[c.id] && !S.gold[c.id]).length;
-  $('#tabs').innerHTML = [['home', 'Birds'], ['feathers', 'Feathers'], ['presents', 'Presents'], ['quiz', 'Quiz' + (q ? `<b>${q}</b>` : '')]]
-    .map(([k, n]) => `<button data-go="${k}"${tab === k ? ' aria-current="page"' : ''}>${n}</button>`).join('');
+  const n = count(S.solved), v = [[heart('#ff6f91'), S.matches, 'Matches made'], [feather('#ff8a5c', '#ffd23a', 0), n, 'Feathers'], [SEED, S.seeds, 'Seeds']];
+  $('#stats').innerHTML = S.self ? v.map(([i, x, l]) => `<span class="${shown[l] < x ? 'bump' : ''}" aria-label="${l}: ${x}">${i}${x}</span>`).join('') : '';
+  v.forEach(([, x, l]) => { shown[l] = x; });
+  $('#tabs').hidden = !S.self;
+  const play = S.eggs, cards = unread() ? 1 : 0;
+  $('#tabs').innerHTML = [['map', 'Map'], ['games', 'Games' + (play ? `<b>${play}</b>` : '')], ['album', 'Album' + (cards ? '<b>1</b>' : '')], ['you', 'You']].map(([k, l]) => `<button data-go="${k}"${tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('');
 }
 
-/* ---------- home ---------- */
-function home() {
-  fillQueue();
-  const r = rank(), n = count(S.solved), next = RANKS[r + 1];
-  const pct = next ? (n - RANKS[r][0]) / (next[0] - RANKS[r][0]) * 100 : 100;
-  show(`<section class="home"><div class="sun"></div>
-    <svg class="land" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 170Q180 60 380 160T760 120T1000 170V400H0Z" fill="#f58a80"/><path d="M0 260Q220 150 480 250T1000 210V400H0Z" fill="#dc6474"/><path d="M0 340Q260 260 560 330T1000 300V400H0Z" fill="#a83d62"/></svg>
-    <div class="intro"><h2>${n ? 'Who needs you now?' : 'Birds need dating advice'}</h2>
-      <div class="rank">${RANKS[r][1]}${next ? `, ${next[0] - n} more feather${next[0] - n > 1 ? 's' : ''} to ${next[1]}` : '. You helped every bird!'}<div class="bar"><i style="width:${pct}%"></i></div></div></div>
-    ${S.queue.length ? `<div class="perches">${S.queue.map(id => { const c = CASE[id]; return `<button class="perch" data-case="${id}">${bird(c.bird.id, look(c))}<span class="bubble"><span class="tag">${c.stage}</span><strong>${c.say}</strong><span class="who">${c.bird.name}, ${c.bird.species.toLowerCase()}</span></span></button>`; }).join('')}</div>`
-      : `<div class="done bubble">Every bird is sorted. Try turning all your feathers gold in the quiz.</div>`}
-  </section>`, 'home');
+/* ---------- start: what the game is, then choose who you are ---------- */
+function intro(then = start) {
+  show(`<section class="loot intro"><div class="duo">${bird('puffin', '', 'idle')}${heart()}${bird('puffin', '', 'mate')}</div><h2>Help birds find love</h2><p>You’re the matchmaker. Learn what real birds want.</p>
+    <ol class="how"><li>${bird('gentoo', '', 'idle')}<span><b>Meet a lonely bird</b>Everyone wants something different</span></li><li>${heart()}<span><b>Swipe to find a match</b>Right for yes, left for no</span></li><li>${feather('#262b38', '#f5812a', 0)}<span><b>Help with the big moments</b>Win facts, feathers and new places</span></li></ol>
+    <button class="main" id="on">${then === start ? 'Play' : 'Got it'}</button></section>`, 'start', true);
+  $('#on').onclick = () => { good(); then(); };
+}
+function start() {
+  let pick = '';
+  show(`<section class="loot" style="justify-content:flex-start"><div class="art" style="margin:0">${bird('pigeon', '', 'idle').replace('<svg', '<svg style="width:min(92px,13vh)"')}</div><h2>You’re hired!</h2><p style="margin:2px 0 0;font-size:16px">I’m Peg. I run a dating agency for birds. My Percy got lost three years ago, so I need a wingman. What are you like?</p>
+    <div class="selves">${SELVES.map(x => `<button class="self" data-self="${x.id}" aria-pressed="false">${hero(x.c, '')}<span><b>${x.name}</b>${x.power}</span></button>`).join('')}</div>
+    <label class="name" for="name">Your name <input id="name" maxlength="12" autocomplete="off" placeholder="Wingman"></label><button class="main" id="go" hidden>Let’s go!</button></section>`, 'start', true);
+  view.querySelector('.selves').onclick = e => { const b = e.target.closest('.self'); if (!b) return; pick = b.dataset.self; good(); view.querySelectorAll('.self').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#go').hidden = false; $('#go').scrollIntoView({ block: 'nearest' }); };
+  $('#go').onclick = () => { S.self = pick; S.name = $('#name').value.trim() || 'Wingman'; newDay(); save(); yay(); burst(); map(); };
 }
 
-/* ---------- playing a case ---------- */
-let cur, clean;
+/* ---------- map ---------- */
+function map() {
+  if (!S.self) return intro();
+  newDay();
+  const n = count(S.solved), L = LETTERS[S.letters], from = S.letters ? LETTERS[S.letters - 1][0] : 0;
+  const peg = unread() ? `<button class="peg new" data-go="letter">${thing('letter')}<div><b>A letter from Percy!</b>Tap to open it</div></button>`
+    : L ? `<div class="peg">${bird('pigeon', '', 'idle')}<div><b>${n ? `${s(L[0] - n, 'more feather')} until we hear from Percy` : `Birds in the Village need you, ${esc(S.name)}!`}</b><div class="bar"><i style="width:${(n - from) / (L[0] - from) * 100}%"></i></div></div></div>`
+      : `<div class="peg">${bird('pigeon', '', 'idle')}${bird('pigeon', 'm', 'idle')}<div><b>Percy’s home! ${count(S.gold)} of ${CASES.length} feathers are gold.</b>Can you turn them all?</div></div>`;
+  show(`<section class="map">${peg}${PLACES.map(p => {
+    const open = isOpen(p), bs = at(p.id), h = bs.reduce((a, b) => a + got(b), 0), all = bs.length * 5;
+    return `<button class="land${open ? '' : ' shut'}" data-place="${p.id}" ${open ? `data-travel="${p.id}"` : 'aria-disabled="true"'}>${scene(p.id, 'YMid')}<span class="label"><h3>${p.name}</h3><small>${open ? h === all ? '<span class="stamp">Everyone’s in love!</span>' : `${h} of ${all} feathers` : `Opens at ${p.need} feathers`}</small>${open ? `<span class="bar" style="display:block"><i style="width:${h / all * 100}%"></i></span>` : ''}</span><span class="crowd">${bs.slice(0, 3).map(b => bird(b.id, '', open ? 'idle' : '')).join('')}${S.at === p.id ? you('idle') : ''}</span>${!n && open ? '<span class="here">Start here</span>' : ''}</button>`;
+  }).join('')}</section>`, 'map');
+}
+function travel(id) {
+  if (S.at === id && S.seen[id]) return place(id);
+  S.at = id; save(); chirp([700, 900, 1100, 1300, 1500], .1);
+  $('#fx').innerHTML = `<div class="fly" style="position:absolute">${you()}</div>`;
+  mode(true); later(() => { $('#fx').replaceChildren(); place(id); }, 850);
+}
+
+/* ---------- a place: a winding path of levels, from the bottom up ---------- */
+const pathOf = id => [0, 1, 2, 3, 4].flatMap(n => at(id).map(b => b.cases[n]));
+const nextOn = id => pathOf(id).find(c => !S.solved[c.id]);
+function place(id) {
+  const p = PLACES.find(x => x.id === id), first = !S.seen[id]; S.seen[id] = 1; S.at = id; save();
+  const l = pathOf(id), c = nextOn(id), GAP = 96, H = l.length * GAP + 190, X = i => 50 + Math.sin(i * 1.05) * 29, Y = i => H - 120 - i * GAP;
+  const line = l.map((_, i) => i ? `C${X(i - 1)} ${Y(i - 1) - 48} ${X(i)} ${Y(i) + 48} ${X(i)} ${Y(i)}` : `M${X(0)} ${Y(0)}`).join('');
+  show(`<section class="place" data-place="${id}"><div class="back">${scene(id)}</div><div class="sign"><h2>${p.name}</h2><p>${first && S.solved && count(S.solved) ? `“${p.hi}”` : c ? 'Find them love, one swipe at a time' : 'Everyone here is in love!'}</p></div>
+    <div class="path" style="height:${H}px"><svg class="trail" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/><path class="dash" d="${line}"/></svg>${l.map((x, i) => {
+      const ok = S.solved[x.id], now = x === c, b = x.bird;
+      return `<div class="stop${ok ? ' ok' : now ? ' now' : ''}" style="left:${X(i)}%;top:${Y(i)}px">${ok || now ? `<button class="node" data-case="${x.id}" aria-label="Level ${i + 1}, ${b.name}: ${x.say}">` : '<span class="node">'}${bird(b.id, look(x), now ? 'idle' : '')}<b>${i + 1}</b>${ok || now ? '</button>' : '</span>'}${ok ? starRow(S.stars[x.id] || 0) : now ? `<span class="me-here">${you('idle')}</span>` : ''}</div>`;
+    }).join('')}</div>${c ? `<div class="go"><button class="main" data-case="${c.id}">${l.indexOf(c) ? `Next client: ${c.bird.name}` : `Help ${c.bird.name} find love`}</button></div>` : ''}</section>`, 'place', false, map);
+  const n = view.querySelector('.stop.now'); if (n) view.scrollTop = n.offsetTop + n.parentNode.offsetTop - view.clientHeight * .55;
+}
+
+/* ---------- playing a chapter ---------- */
+let cur, clean, slips, misses = 0;
+const STAR = on => `<svg class="star5${on ? '' : ' off'}" viewBox="0 0 40 38" aria-hidden="true"><path d="M20 1L26 13L39 15L30 24L32 37L20 31L8 37L10 24L1 15L14 13Z" fill="#ffc526" stroke="#e09a00" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const starRow = n => `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map(i => STAR(i <= n)).join('')}</span>`;
+const starSum = () => CASES.reduce((a, c) => a + (S.stars[c.id] || 0), 0);
+const NAMES = shuffle('Alex Billie Charlie Dani Eddie Frankie George Harley Indy Jamie Kit Lou Max Nicky Ollie Pip Quinn Robbie Sam Toni Val Wes Ziggy Bertie Ash Casey Drew Jules Kim Morgan Remy Sandy Teddy Vic Winnie Jo Lee Mo Ray Sky'.split(' '));
+const KIN = ['', 'cousin', 'best friend', 'neighbour', 'old schoolmate'];
+const an = t => (/^(?!eu)[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
+const line = x => x.replace('~', '');
+const mateArt = (b, cls = '') => bird(b.id, b.id === 'mandarin' ? '' : mateOf(b), cls);
+// Who turns up. Some have a photo, some are blind dates, and catfish have the right photo with somebody else's life story.
+function dealFor(c, p) {
+  const b = c.bird, n = c.n, own = shuffle(BIOS[b.id]), others = shuffle(BIRDS.filter(x => x !== b)).sort((x, y) => (y.place === b.place) - (x.place === b.place) + (Math.random() - .5));
+  const bad = n || p ? 3 + (p > 1) + (n > 2) : 2, fakes = [0, 2, 0, 1, 2][n], blind = [0, 0, 1, .4, .5][n];
+  const deck = own.slice(0, 3).map(t => ({ ok: true, art: b, from: b, t }));
+  others.slice(0, bad).forEach((o, i) => { const fake = i < fakes, l = shuffle(BIOS[o.id].filter(t => t[0] !== '~')); deck.push({ ok: false, art: fake ? b : o, from: o, t: l[0], fake }); });
+  deck.forEach(d => { d.blind = !d.fake && Math.random() < blind; });
+  let out = shuffle(deck); if (!count(S.solved)) out = [...out.filter(d => d.ok).slice(0, 1), ...out.filter(d => !d.ok).slice(0, 1), ...shuffle([...out.filter(d => d.ok).slice(1), ...out.filter(d => !d.ok).slice(1)])];
+  return { deck: out, spare: own.slice(3).map(t => ({ ok: true, art: b, from: b, t })) };
+}
+// The main game: swipe through dating profiles to find three that suit, then help with what happens next.
 function play(id) {
-  cur = CASE[id]; clean = true;
-  const b = cur.bird;
-  show(`<section class="case"><div class="stage">${bird(b.id, look(cur), 'star')}<div class="bubble"><span class="tag">${cur.stage}</span><strong>${cur.say}</strong><p>${cur.setup}</p></div></div><div class="play" id="play"></div></section>`, 'case');
+  cur = CASE[id]; misses = 0; const b = cur.bird, p = PLACES.findIndex(x => x.id === b.place), sp = low(b.species), short = sp.split(' ').pop(), { deck, spare } = dealFor(cur, p), GOAL3 = 3;
+  const who = cur.n ? `${b.name}’s ${KIN[cur.n]}, ${NAMES[(CASES.indexOf(cur) * 7) % NAMES.length]}` : b.name, max = S.self === 'romantic' ? 4 : 3;
+  let made = 0, lives = max, free = S.self === 'brain' ? 1 : 0, busy = false, card = null, drag = null, name = CASES.indexOf(cur) * 3;
+  const rule = ['Swipe right on ' + (short === 'booby' ? 'boobies' : short === 'albatross' ? 'albatrosses' : short + 's') + ', left on everyone else', `Watch for catfish: right photo, wrong life story`, `Blind dates! Who sounds like ${an(sp)}?`, `Real ${sp} or not? Read carefully`, `Blind dates and catfish. Trust nobody!`][cur.n].replace('kākāpōs', 'kākāpō');
+  show(`<section class="case swipe" data-place="${b.place}">${scene(b.place)}<div class="top">${bird(b.id, look({ bird: b }), 'star idle')}<div class="bubble"><strong>${who}</strong>${b.species}, looking for love</div></div>
+    <p class="rule">${rule}</p><div class="count"><span id="made"></span><span id="lives"></span></div>
+    <div class="deck" id="deck" tabindex="0" role="group" aria-label="Dating profiles. Left arrow for no, right arrow for yes."></div>
+    <div class="picks"><button id="file" class="mini">${thing('letter')}Bird file</button><button id="no" aria-label="No">✕</button><button id="yes" aria-label="Yes">${heart('#fff')}</button><button id="peg" class="mini">${bird('pigeon')}<span id="ask"></span></button></div></section>`, 'case', true, () => place(b.place));
+  const box = $('#deck');
+  const bar = () => { $('#made').innerHTML = [0, 1, 2].map(i => heart(i < made ? '#e0245e' : '#45102f33')).join('') + ` ${made} of ${GOAL3} matches`; $('#lives').innerHTML = Array.from({ length: max }, (_, i) => feather('#fff', '#ffd23a', 0).replace('class="', i < lives ? 'class="' : 'class="off ')).join(''); $('#lives').setAttribute('aria-label', `Mistakes left: ${lives}`); $('#ask').innerHTML = free ? 'Ask Peg<small>free</small>' : `Ask Peg<small>${SEED}15</small>`; $('#peg').disabled = !free && S.seeds < 15; };
+  const face = (d, i) => `<div class="photo" data-place="${d.blind ? b.place : d.art.place}">${d.blind ? `${egg('#fff3c4', '#e0245e', 5)}<em>Photo hidden</em>` : scene(d.art.place, 'YMid') + mateArt(d.art, i ? '' : 'idle')}<span class="yep">YES</span><span class="nope">NO</span></div><div class="info"><h3>${NAMES[(name + deck.length - i) % NAMES.length]}</h3><p>“${line(d.t)}”</p></div>`;
+  const deal = () => {
+    if (!deck.length) deck.push(...(spare.length ? spare.splice(0) : BIOS[b.id].map(t => ({ ok: true, art: b, from: b, t }))));
+    box.innerHTML = (deck[1] ? `<article class="dcard under">${face(deck[1], 1)}</article>` : '') + `<article class="dcard${made + misses || count(S.solved) ? '' : ' teach'}">${face(deck[0], 0)}</article>`;
+    card = box.lastChild; busy = false; card.d = deck[0]; say(`${deck[0].blind ? 'Photo hidden' : deck[0].art.species}. ${line(deck[0].t)}`);
+  };
+  const toast = (t, ok) => { view.querySelector('.toast')?.remove(); const n = document.createElement('p'); n.className = 'toast' + (ok ? ' yes' : ''); n.textContent = t; view.querySelector('.swipe').append(n); later(() => n.remove(), 1900); };
+  const lean = (dx, dy = 0) => { card.style.transform = `translate(${dx}px,${dy}px) rotate(${dx / 16}deg)`; card.style.setProperty('--y', Math.max(0, Math.min(1, dx / 90))); card.style.setProperty('--n', Math.max(0, Math.min(1, -dx / 90))); };
+  function swipe(yes) {
+    if (busy) return; busy = true; const d = deck.shift(), species = low(d.from.species), right = yes === d.ok; card.classList.add('off'); card.classList.remove('teach'); lean((yes ? 1 : -1) * Math.max(500, view.clientWidth));
+    if (right) {
+      if (yes) { made++; S.matches++; good(made * 3); burst(12, innerWidth / 2, innerHeight * .45); act('rise'); pop(['', 'Match!', 'Another!', ''][made]); toast(`Yes! That’s ${an(sp)}.`, true); quest('swipe', 1); save(); shell(); }
+      else { good(); toast(d.fake ? `Catfish! That’s ${an(species)}’s story.` : `Good call. That’s ${an(species)}.`, true); }
+      bar(); return later(made === GOAL3 ? matched : deal, made === GOAL3 ? 700 : 260);
+    }
+    misses++; lives--; S.streak = 0; save(); bad(); act('shake'); if (navigator.vibrate) navigator.vibrate(60); bar();
+    later(() => sheet(`<div class="duo">${mateArt(d.from)}</div><h2>${d.ok ? 'That was a good one!' : d.fake ? 'Catfished!' : 'Not a match!'}</h2><p>${d.ok ? `“${line(d.t)}” is true of ${an(sp)}.` : `${d.fake ? `The photo was ${an(sp)}, but only ${an(species)}` : `That’s ${an(species)}. Who else`} would say “${line(d.t)}”${d.fake ? '' : '?'}`}</p><button class="main" id="more">${lives ? 'Got it' : 'Oh dear'}</button>`, () => {
+      if (lives > 0) { if (d.ok) deck.splice(1 + Math.random() * deck.length | 0, 0, spare.pop() || d); return deal(); }
+      sheet(`<div class="duo">${bird(b.id, look({ bird: b }), 'shake')}</div><h2>Everyone flew off!</h2><p>You found ${made} of ${GOAL3}. New singles have just arrived.</p><button class="main" id="more">Try again</button><button class="quiet" id="leave">Back to the path</button>`, () => play(id)); $('#leave').onclick = () => place(b.place);
+    }), 260);
+  }
+  function sheet(html, done) { const o = document.createElement('div'); o.className = 'over'; o.innerHTML = `<div class="sheet">${html}</div>`; view.querySelector('.swipe').append(o); $('#more').onclick = () => { o.remove(); done(); }; $('#more').focus({ preventScroll: true }); }
+  function matched() {
+    const wow = !misses; if (wow) S.seeds += 10; save();
+    show(`<section class="loot itsa" data-place="${b.place}"><h2>It’s a match!</h2><div class="duo">${bird(b.id, look({ bird: b }))}${heart()}${mateArt(b, 'mate')}</div><p>${cur.n ? `${who.split(', ')[1]} has three dates this week.` : `${b.name} has met someone special.`}${wow ? ' No mistakes, so here are 10 seeds!' : ''}</p>
+      <button class="chat" id="on">${bird(b.id, look(cur))}<span><b>New message from ${b.name}</b>${cur.say}</span></button><button class="main" id="on2">Help ${b.name}</button></section>`, 'case', true, () => place(b.place));
+    yay(); burst(36); say('It’s a match!'); $('#on').onclick = $('#on2').onclick = () => { good(); moment(id); };
+  }
+  $('#yes').onclick = () => swipe(true); $('#no').onclick = () => swipe(false);
+  $('#file').onclick = () => { if (busy) return; const l = b.cases.filter(c => S.solved[c.id]); sheet(`<h2>${b.species} file</h2>${l.length ? `<ul class="facts">${l.map(c => `<li>${c.fact}</li>`).join('')}</ul>` : `<p>Lives in: ${b.home}.</p><p>Help ${b.name} and every fact you win is kept here. They’ll help you spot fakes.</p>`}<button class="main" id="more">Close</button>`, () => {}); };
+  $('#peg').onclick = () => { if (busy || card.told) return; card.told = 1; if (free) free--; else { S.seeds -= 15; save(); shell(); } bar(); const d = deck[0]; toast(d.ok ? 'Peg says: “Ooh, yes. That’s the one.”' : `Peg says: “Hmm. That sounds more like ${an(low(d.from.species))}.”`, d.ok); };
+  box.onpointerdown = q => { if (busy) return; drag = q.clientX; card.classList.remove('teach'); card.classList.add('held'); try { box.setPointerCapture(q.pointerId); } catch (z) {} };
+  box.onpointermove = q => { if (drag !== null && !busy) lean(q.clientX - drag, Math.abs(q.clientX - drag) * .06); };
+  box.onpointerup = box.onpointercancel = q => { if (drag === null || busy) return; const dx = q.type === 'pointercancel' ? 0 : q.clientX - drag; drag = null; card.classList.remove('held'); if (Math.abs(dx) > Math.min(90, view.clientWidth * .2)) swipe(dx > 0); else lean(0); };
+  view.onkeydown = q => { if ($('.over') || !box.isConnected) return; if (q.key === 'ArrowRight') swipe(true); if (q.key === 'ArrowLeft') swipe(false); };
+  bar(); deal();
+}
+function moment(id) {
+  cur = CASE[id]; clean = true; slips = 0; const b = cur.bird;
+  show(`<section class="case" data-place="${b.place}"><div class="stage">${bird(b.id, look(cur), 'star idle')}<div class="bubble"><span class="tag">${b.name}, ${low(b.species)}<span>${cur.n + 1} of 5</span></span><strong>${cur.say}</strong><p>${cur.setup}</p></div></div><div class="play" id="play"></div></section>`, 'case', true, () => place(b.place));
   PLAY[cur.type]($('#play'));
 }
+const slip = () => { clean = false; slips++; S.streak = 0; save(); shell(); bad(); act('shake'); };
 const wrong = (box, text) => {
-  clean = false; S.streak = 0; save(); shell(); bad(); act('shake');
-  let n = box.querySelector('.no'); if (!n) { n = document.createElement('p'); n.className = 'no'; box.append(n); }
+  slip(); let n = box.querySelector('.no'); if (!n) { n = document.createElement('p'); n.className = 'no'; box.append(n); }
   n.textContent = text; say(text); n.scrollIntoView({ block: 'nearest' });
 };
-function act(move) { const s = $('.star'); if (!s) return; s.classList.remove('shake', 'dive', 'rise', 'spin', 'slide'); void s.getBoundingClientRect(); s.classList.add(move); }
+function act(move) { const x = $('.star'); if (!x) return; x.classList.remove('idle', 'shake', 'dive', 'rise', 'spin', 'slide'); void x.getBoundingClientRect(); x.classList.add(move); }
 const again = (box, text) => {
-  clean = false; S.streak = 0; save(); shell(); bad();
-  box.innerHTML = `<h2>So close!</h2><p class="claim">${text}</p><button class="main" id="retry">Try again</button><button class="quiet" data-go="home">Help someone else</button>`;
+  stop(); slip(); box.onclick = box.onpointerdown = null;
+  box.innerHTML = `<h2>So close!</h2><p class="claim">${text}</p><button class="main" id="retry">Try again</button>`;
   $('#retry').onclick = () => PLAY[cur.type](box); $('#retry').focus();
 };
+const maxLives = () => 3;
+const lifeBar = n => Array.from({ length: maxLives() }, (_, i) => heart().replace('class="heart"', i < n ? '' : 'class="off"')).join('');
 
 const PLAY = {
   pick(box) {
     const o = shuffle(cur.opts);
     box.innerHTML = `<h2>What’s your advice?</h2><div class="opts">${o.map((x, i) => `<button class="opt" data-i="${i}">${x.t}</button>`).join('')}</div>`;
-    choose(box, o);
+    choose(box, o, true);
   },
   match(box) {
     const o = shuffle(cur.opts);
-    box.innerHTML = `<h2>${cur.ask}</h2><div class="opts two">${o.map((x, i) => `<button class="opt" data-i="${i}" aria-label="Bird ${i + 1}">${bird(...x.art)}</button>`).join('')}</div>`;
+    box.innerHTML = `<h2>${cur.ask}</h2><div class="opts side">${o.map((x, i) => `<button class="opt" data-i="${i}" aria-label="Bird ${i + 1}">${bird(...x.art, 'idle')}</button>`).join('')}</div>`;
     choose(box, o);
   },
   myth(box) {
-    box.innerHTML = `<h2>True, or total nonsense?</h2><p class="claim">${cur.claim}</p><div class="opts two"><button class="opt" data-i="1">True</button><button class="opt" data-i="0">Nonsense</button></div>`;
-    box.onclick = e => { const b = e.target.closest('.opt'); if (!b) return; box.onclick = null; if (+b.dataset.i === cur.ans) win(); else { clean = false; S.streak = 0; bad(); win(cur.ans ? 'Surprise, it’s true!' : 'Nope, that’s a myth!'); } };
+    box.innerHTML = `<h2>True, or total nonsense?</h2><p class="claim">${cur.claim}</p><div class="opts side yn"><button class="opt" data-i="1">True</button><button class="opt" data-i="0">Nonsense</button></div>`;
+    box.onclick = e => { const b = e.target.closest('.opt'); if (!b) return; box.onclick = null; if (+b.dataset.i === cur.ans) win(); else { slip(); win(cur.ans ? 'Surprise, it’s true!' : 'Nope, that’s a myth!'); } };
   },
-  // Things pop up in nine nest cups. Tap the useful ones before they vanish.
+  // Slide to a number. Close enough counts, and wrong guesses get a hint.
+  guess(box) {
+    let left = 3; const c = cur, mid = Math.round((c.min + (c.max - c.min) * (Math.random() < .5 ? .15 : .85)) / c.step) * c.step;
+    box.innerHTML = `<h2>${c.ask}</h2><p class="num"><span id="n">${mid}</span> <small>${c.unit}</small></p><input type="range" id="slide" aria-label="${c.ask}" min="${c.min}" max="${c.max}" step="${c.step}" value="${mid}"><div class="ends"><span>${c.min}</span><span>${c.max}</span></div><button class="main" id="lock">Lock it in</button>`;
+    const r = $('#slide'); r.oninput = () => { $('#n').textContent = r.value; };
+    $('#lock').onclick = () => {
+      const d = r.value - c.ans;
+      if (Math.abs(d) <= c.tol) return win(d ? any(['Close enough!', 'So close, I’ll allow it!']) : 'Spot on!');
+      if (--left <= 0) { slip(); return win(`It’s ${c.ans} ${c.unit}!`); }
+      wrong(box, `${Math.abs(d) > c.tol * 4 ? 'Much ' : 'A bit '}${d > 0 ? 'lower' : 'higher'} than that. ${s(left, 'guess').replace('guesss', 'guesses')} left.`);
+    };
+  },
+  // Tap the steps in the right order.
+  order(box) {
+    const o = shuffle(cur.steps); let n = 0;
+    box.innerHTML = `<h2>${cur.ask}</h2><div class="opts">${o.map((t, i) => `<button class="opt" data-i="${i}">${t}</button>`).join('')}</div>`;
+    box.onclick = e => {
+      const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+      if (o[b.dataset.i] !== cur.steps[n]) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return wrong(box, n ? 'Not yet. Something else comes before that.' : 'That’s not where it starts.'); }
+      b.disabled = true; b.classList.add('good'); b.innerHTML = `<span class="n">${++n}</span>${o[b.dataset.i]}`; good(n * 2); act('rise');
+      if (n === o.length) { box.onclick = null; later(() => win(), 550); }
+    };
+  },
+  // Things pop up. Tap the useful ones before they vanish.
   catch(box) {
-    let score = 0, lives = LIVES, pace = 1300, last = '';
+    let score = 0, lives = maxLives(), pace = 1200, last = '', over = false;
     box.innerHTML = `<h2>${cur.ask}</h2><div class="meter"><span id="score"></span><span id="lives"></span></div><div class="grid">${'<button class="cell" aria-label="Empty"></button>'.repeat(9)}</div>`;
-    const cells = [...box.querySelectorAll('.cell')], meter = () => { $('#score').textContent = `Collected ${score} of ${GOAL}`; $('#lives').textContent = `Mistakes left: ${lives}`; };
+    const cells = [...box.querySelectorAll('.cell')], meter = () => { $('#score').textContent = `${score} of ${GOAL}`; $('#lives').innerHTML = lifeBar(lives); $('#lives').setAttribute('aria-label', `Mistakes left: ${lives}`); };
     meter();
     const clear = c => { c.innerHTML = ''; c.dataset.k = ''; c.className = 'cell'; c.setAttribute('aria-label', 'Empty'); };
     const spawn = () => {
       const free = cells.filter(c => !c.dataset.k && c.className === 'cell'); if (free.length > 3) {
-        const c = any(free); let k = any(Math.random() < .6 ? cur.good : cur.bad); if (k === last) k = any([...cur.good, ...cur.bad]); last = k;
+        const c = any(free); let k = any(Math.random() < .62 ? cur.good : cur.bad); if (k === last) k = any([...cur.good, ...cur.bad]); last = k;
         c.dataset.k = k; c.innerHTML = thing(k); c.setAttribute('aria-label', k);
         const token = c.token = {}; later(() => { if (c.token === token && c.dataset.k) clear(c); }, pace * 1.7);
       }
-      later(spawn, pace * .55);
+      later(spawn, pace * .5);
     };
-    later(spawn, 500);
+    later(spawn, 400);
     box.onpointerdown = tap; box.onclick = e => { if (!e.detail) tap(e); };
     function tap(e) {
-      const c = e.target.closest('.cell'), k = c && c.dataset.k; if (!k) return;
+      const c = e.target.closest('.cell'), k = c && c.dataset.k; if (!k || over) return;
       const ok = cur.good.includes(k); c.dataset.k = ''; c.classList.add(ok ? 'hit' : 'miss'); later(() => clear(c), 260);
-      if (ok) { score++; pace = Math.max(750, pace - 70); good(); } else { lives--; bad(); act('shake'); }
+      if (ok) { score++; pace = Math.max(620, pace - 75); good(score); act('rise'); } else { lives--; bad(); act('shake'); }
       meter();
-      if (score >= GOAL || lives <= 0) { timers.forEach(clearTimeout); timers = []; box.onpointerdown = box.onclick = null; setTimeout(() => { if (tab !== 'case' || !box.isConnected) return; score >= GOAL ? win() : again(box, 'A few wrong things got in. Watch for what the bird really needs.'); }, 320); }
+      if (score >= GOAL || lives <= 0) { over = true; later(() => score >= GOAL ? win() : again(box, 'A few wrong things got in. Look for what the bird really needs.'), 280); }
     }
   },
   // Watch the routine, then repeat it. It grows from three moves to five.
   dance(box) {
-    let len = 3, lives = LIVES, seq = [], at = 0, open = false;
+    let len = 3, lives = maxLives(), seq = [], i = 0, open = false;
     box.innerHTML = `<h2 id="cue"></h2><div class="meter"><span id="score"></span><span id="lives"></span></div><div class="moves">${cur.moves.map((m, i) => `<button class="opt" data-i="${i}">${m[0]}</button>`).join('')}</div>`;
     const b = [...box.querySelectorAll('.opt')];
-    const flash = i => { b[i].classList.add('on'); act(cur.moves[i][1]); chirp([700 + i * 260]); say(cur.moves[i][0]); later(() => b[i].classList.remove('on'), 380); };
+    const flash = m => { b[m].classList.add('on'); act(cur.moves[m][1]); chirp([700 + m * 260]); say(cur.moves[m][0]); later(() => b[m].classList.remove('on'), 330); };
     const demo = () => {
-      open = false; at = 0; $('#cue').textContent = 'Watch the dance'; $('#score').textContent = `Round ${len - 2} of 3`; $('#lives').textContent = `Mistakes left: ${lives}`;
-      seq.forEach((m, i) => later(() => flash(m), 700 + i * 680));
-      later(() => { open = true; $('#cue').textContent = 'Now you!'; }, 700 + seq.length * 680);
+      open = false; i = 0; $('#cue').textContent = 'Watch the dance'; $('#score').textContent = `Round ${len - 2} of 3`; $('#lives').innerHTML = lifeBar(lives);
+      seq.forEach((m, j) => later(() => flash(m), 600 + j * 560));
+      later(() => { open = true; $('#cue').textContent = 'Now you!'; }, 600 + seq.length * 560);
     };
     const round = () => { seq = Array.from({ length: len }, () => Math.random() * 4 | 0); demo(); };
     box.onclick = e => {
-      const t = e.target.closest('.opt'); if (!t || !open) return; const i = +t.dataset.i;
-      if (i !== seq[at]) { open = false; bad(); act('shake'); if (--lives <= 0) return again(box, 'Two left feet today. Watch the bird, it does each move too.'); $('#cue').textContent = 'Oops! Watch again'; return later(demo, 900); }
-      flash(i);
-      if (++at === seq.length) { open = false; later(() => { good(); if (++len > 5) win(); else round(); }, 600); }
+      const t = e.target.closest('.opt'); if (!t || !open) return; const m = +t.dataset.i;
+      if (m !== seq[i]) { open = false; bad(); act('shake'); if (--lives <= 0) return again(box, 'Two left feet today. Watch the bird, it does each move too.'); $('#cue').textContent = 'Oops! Watch again'; return later(demo, 700); }
+      flash(m);
+      if (++i === seq.length) { open = false; later(() => { good(len); if (++len > 5) win(); else round(); }, 500); }
     };
     round();
   },
@@ -167,85 +318,174 @@ const PLAY = {
       box.innerHTML = `<h2>Tap the cuckoo’s egg</h2><div class="meter"><span>Nest ${r + 1} of 3</span></div><div class="grid">${Array.from({ length: 6 }, (_, i) => `<button class="cell" data-i="${i}" aria-label="${i === o ? 'Slightly bigger egg' : 'Egg'}">${i === o ? egg(base, '#8a7f4c', 7 + r, size) : egg('#c4d3be', '#6f7a4c', 20 + i * 13 + r, .76)}</button>`).join('')}</div>`;
       box.onclick = e => {
         const c = e.target.closest('.cell'); if (!c) return;
-        if (+c.dataset.i !== o) { c.classList.add('miss'); return wrong(box, 'That one is Ruth’s own! Look for an egg that is slightly bigger.'); }
-        c.classList.add('hit'); good(); box.onclick = null; later(() => ++r > 2 ? win() : round(), 500);
+        if (+c.dataset.i !== o) { c.classList.add('miss'); return wrong(box, 'That one is Ruth’s own! Look for one that’s slightly bigger.'); }
+        c.classList.add('hit'); good(r * 3); box.onclick = null; later(() => ++r > 2 ? win() : round(), 420);
       };
     };
     round();
   }
 };
-function choose(box, o) {
+// A wrong answer turns into the reason it was wrong, right where you tapped.
+function choose(box, o, inline) {
   box.onclick = e => {
     const b = e.target.closest('.opt'); if (!b || b.disabled) return;
     const x = o[b.dataset.i]; if (x.ok) { box.onclick = null; return win(); }
-    b.disabled = true; wrong(box, x.why);
+    b.disabled = true; if (inline) { slip(); b.classList.add('why'); b.textContent = x.why; say(x.why); } else wrong(box, x.why);
   };
 }
 
 /* ---------- success ---------- */
 function win(title) {
-  const b = cur.bird, before = openBirds().length, r0 = rank();
-  S.solved[cur.id] = 1; if (clean) { S.streak++; S.best = Math.max(S.best, S.streak); }
-  fillQueue(); yay();
-  const fresh = openBirds().slice(before), up = rank() > r0, full = got(b) === 3;
-  const solo = /Parent|chicks|Eggs|Trouble|Heart/.test(cur.stage) && !['grebe', 'jackdaw'].includes(b.id);
-  const mate = ['bowerbird', 'mandarin', 'kingfisher', 'manakin'].includes(b.id) ? 'f' : '';
-  title ||= any(clean ? ['Nailed it, wingman!', 'Love is in the air!', 'Smooth work!', 'You’re good at this!'] : ['Got there in the end!', 'All’s well that ends well!']);
-  const me = solo && b.id === 'mandarin' ? 'f' : '';
-  show(`<section class="case win"><div class="stage">${bird(b.id, me)}${cur.art ? bird(...cur.art, 'mate') : solo ? '' : bird(b.id, mate, 'mate')}${[38, 50, 60].map((x, i) => HEART.replace('class="heart"', `class="love" style="left:${x}%;animation-delay:${i * .5}s"`)).join('')}</div>
-    <div class="play"><h2>${title}</h2><p class="fact">${cur.fact}</p>
-    <div class="reward">${plume(cur)}<p><b>You got a ${b.species.toLowerCase()} feather</b>${got(b)} of 3 from ${b.name}. ${clean && S.streak > 1 ? `That’s ${S.streak} right first time in a row!` : ''}</p></div>
-    ${full ? `<div class="reward">${thing(b.present[0])}<p><b>${b.name} brought you a present: ${b.present[1].toLowerCase()}</b>${b.present[2]}</p></div>` : ''}
-    ${fresh.map(f => `<div class="reward">${bird(f.id)}<p><b>${f.name} has landed</b>A ${f.species.toLowerCase()} has heard you’re good at this.</p></div>`).join('')}
-    ${up ? `<div class="reward">${HEART}<p><b>New rank: ${RANKS[rank()][1]}</b></p></div>` : ''}
-    <button class="main" data-go="home">Who’s next?</button></div></section>`, 'case');
-  say(title + ' ' + cur.fact);
+  const b = cur.bird, p = PLACES.find(x => x.id === b.place), r0 = rank(), open0 = PLACES.filter(isOpen).length, letter0 = unread(), old = S.solved[cur.id], stars = 1 + !misses + clean;
+  S.solved[cur.id] = 1; let earn = old ? 3 : 10; const better = stars > (S.stars[cur.id] || 0); S.stars[cur.id] = Math.max(stars, S.stars[cur.id] || 0); if (clean) { S.streak++; S.best = Math.max(S.best, S.streak); if (!old || better) earn += 5 + Math.min(S.streak, 10); } if (S.self === 'joker') earn += 5; S.seeds += earn;
+  loot = [];
+  if (!old && got(b) === 3) loot.push({ art: thing(b.present[0]), h: `${b.name} brought you a present`, p: `<b>${b.present[1]}.</b> ${b.present[2]}` });
+  if (!old && got(b) === 5) { S.seeds += 25; loot.push({ art: bird(b.id, b.id === 'mandarin' ? '' : ''), h: `${b.name} is in love!`, p: `That’s all five chapters. The happy couple are moving into your love tree, and here are 25 seeds to say thanks.`, love: b }); }
+  if (at(b.place).every(x => got(x) === 5) && !S.stamps[p.id]) { S.stamps[p.id] = 1; S.seeds += 100; S.eggs++; loot.push({ art: scene(p.id).replace('class="scene"', 'style="border-radius:24px"'), h: `${p.name}: complete!`, p: 'Everybody here is in love. You get 100 seeds and an egg to hatch.' }); }
+  PLACES.filter(isOpen).slice(open0).forEach(x => loot.push({ art: scene(x.id).replace('class="scene"', 'style="border-radius:24px"'), h: `New place: ${x.name}`, p: `Peg says: “${x.hi}”`, go: x.id }));
+  if (rank() > r0) loot.push({ art: you(), h: `New rank: ${RANKS[rank()][1]}`, p: `Word is spreading about you, ${esc(S.name)}.` });
+  if (!old) quest('help', 1);
+  if (unread() && !letter0) loot.push({ letter: true });
+  save(); yay();
+  const solo = /Parent|chicks|Eggs|Trouble|Heart|Growing|Single|Leaving|Family|history|Emergency|Dinner|Snack|Getting ready|improve|Winter|journey|Looking/.test(cur.stage), male = b.id === 'mandarin' && solo ? 'f' : '';
+  title ||= any(clean ? ['Nailed it!', 'Love is in the air!', 'Smooth work!', 'You’re a natural!', 'What a pro!'] : ['Got there in the end!', 'All’s well that ends well!']);
+  const c = nextOn(b.place);
+  show(`<section class="case win" data-place="${b.place}"><div class="stage">${scene(b.place)}${bird(b.id, male)}${cur.art ? bird(...cur.art, 'mate') : solo ? '' : bird(b.id, b.id === 'mandarin' ? 'f' : mateOf(b), 'mate')}</div>
+    <div class="play"><h2>${title}</h2>${starRow(stars)}${stars < 3 ? `<p class="tip">${[misses && 'swipe without a mistake', !clean && 'get the answer first time'].filter(Boolean).join(' and ').replace(/^./, x => x.toUpperCase())} for more stars</p>` : ''}<p class="fact">${cur.fact}</p>
+    <div class="reward">${plume(cur)}<p><b>${old ? '' : '+1 feather, '}+${earn} seeds</b>${clean && S.streak > 1 ? `${S.streak} right first time in a row!` : `“${any(self().win)}”`}</p></div>
+    <div class="foot"><button class="main" id="on">${loot.length ? 'Open your reward' : c ? 'Next client' : 'Keep going'}</button><button class="quiet" id="off">${loot.length ? '&nbsp;' : `Back to the path`}</button></div></div></section>`, 'case', true, () => place(b.place));
+  burst(18); say(title + ' ' + cur.fact); if (clean && S.streak > 2) pop(`${S.streak} in a row!`);
+  $('#on').onclick = () => { if (loot.length) nextLoot(() => place(b.place)); else c ? play(c.id) : place(b.place); };
+  if (loot.length) $('#off').hidden = true; else $('#off').onclick = () => place(b.place);
+}
+function nextLoot(done) {
+  const l = loot.shift(); if (!l) return done();
+  if (l.letter) return letter(() => nextLoot(done));
+  const art = l.love ? `<div style="display:flex;justify-content:center">${bird(l.love.id, '').replace('<svg', '<svg style="width:min(36vw,20vh)"')}${bird(l.love.id, l.love.id === 'mandarin' ? 'f' : mateOf(l.love), 'mate').replace('<svg', '<svg style="width:min(36vw,20vh)"')}</div>` : l.art;
+  show(`<section class="loot"><div class="art">${art}</div><h2>${l.h}</h2><p>${l.p}</p><button class="main" id="on">${l.go ? 'Travel there' : loot.length ? 'What else?' : 'Lovely!'}</button></section>`, 'loot', true);
+  yay(); burst(22); say(l.h);
+  $('#on').onclick = () => { if (l.go) { done = () => travel(l.go); } nextLoot(done); };
+}
+function letter(done = map) {
+  const L = LETTERS[S.letters]; if (!L || count(S.solved) < L[0]) return done();
+  S.letters++; save();
+  if (S.letters === LETTERS.length) S.seeds += 500;
+  show(`<section class="loot">${S.letters === LETTERS.length ? `<div class="art" style="display:flex">${bird('pigeon', 'm')}${bird('pigeon', '', 'mate')}</div>` : ''}<div class="letter"><h2>${L[1]},</h2>${L[2]}<br>Your Percy<em>${L[3]}</em></div><button class="main" id="on">${unread() ? 'Read the next one' : 'Keep looking for him'}</button></section>`, 'letter', true);
+  if (S.letters === LETTERS.length) { $('#on').textContent = 'Welcome home, Percy'; burst(40); }
+  chirp([900, 1100, 900]); say(L[2]); $('#on').onclick = () => unread() ? letter(done) : done();
 }
 
-/* ---------- collections ---------- */
-function feathers() {
-  const open = openBirds();
-  show(`<section class="page"><h2>Your feathers</h2><p>Tap a feather to read its fact again. Feathers turn gold when you remember them in the quiz.</p><div class="birds">${BIRDS.map((b, i) => open.includes(b)
-    ? `<article class="card">${bird(b.id)}<div><h3>${b.name}, ${b.species.toLowerCase()}</h3><p>${b.home}</p><div class="row">${b.cases.map(c => S.solved[c.id] ? `<button data-fact="${c.id}" aria-label="${c.stage} feather${S.gold[c.id] ? ', gold' : ''}">${plume(c)}</button>` : `<span>${plume(c)}</span>`).join('')}</div></div></article>`
-    : `<article class="card locked">${bird(b.id)}<div><h3>Not here yet</h3><p>Arrives when you have ${(i - FIRST + 1) * 2} feathers</p></div></article>`).join('')}</div>
-    <button class="quiet" id="reset">Start again from the beginning</button></section>`, 'feathers');
-  let sure; $('#reset').onclick = e => { if (!sure) { sure = true; e.target.textContent = 'Really lose everything? Tap again to confirm'; return; } S = { solved: {}, gold: {}, streak: 0, best: 0, queue: [], sound: S.sound }; save(); home(); };
+/* ---------- games ---------- */
+function games() {
+  newDay(); const n = count(S.solved), todo = CASES.filter(c => S.solved[c.id] && !S.gold[c.id]).length;
+  show(`<section class="page"><h2>Games</h2><div class="list" style="margin-top:10px">
+    <button class="card${S.eggs ? '' : ' locked'}" data-go="hatch"${S.eggs ? '' : ' disabled'}>${egg('#ffd0dc', '#e0245e', 5)}<span><h3>${S.eggs ? `Hatch ${S.eggs > 1 ? `${S.eggs} eggs` : 'today’s egg'}` : 'No eggs left'}</h3>${S.eggs ? 'Who’s inside? Tap to find out.' : 'A new one arrives tomorrow. Quests win more.'}</span></button>
+    <button class="card${n < 5 ? ' locked' : ''}" data-go="rush"${n < 5 ? ' disabled' : ''}>${bird('barnowl')}<span><h3>Speed dating</h3>${n < 5 ? `Opens at 5 feathers. You have ${n}.` : `60 seconds. Who said it? Best score: <b>${S.speed}</b>`}</span></button>
+    <button class="card${n < 3 ? ' locked' : ''}" data-go="quiz"${n < 3 ? ' disabled' : ''}>${feather('', '', 0, 1)}<span><h3>Golden quiz</h3>${n < 3 ? `Opens at 3 feathers. You have ${n}.` : todo ? `Remember a fact and its feather turns gold. ${todo} to go.` : 'All gold! Play to keep them fresh.'}</span></button></div>
+    <h3 style="font-size:26px;margin:18px auto 8px">Today’s quests</h3><p>${S.q.done ? 'All done! New quests tomorrow.' : 'Finish them all for 50 seeds and an extra egg.'}</p>
+    ${QUESTS.map(([k, m, t]) => { const v = Math.min(S.q[k] || 0, m); return `<div class="quest${v >= m ? ' ok' : ''}">${t}: ${v} of ${m}<div class="bar"><i style="width:${v / m * 100}%"></i></div></div>`; }).join('')}</section>`, 'games');
 }
-function presents() {
-  show(`<section class="page"><h2>Presents from birds</h2><p>Solve all three of a bird’s problems and it will bring you something. Most of them are even useful.</p><div class="gifts">${BIRDS.map(b => got(b) === 3
-    ? `<article class="gift">${thing(b.present[0])}<b>${b.present[1]}</b><p>From ${b.name}. ${b.present[2]}</p></article>`
-    : `<article class="gift locked">${thing(b.present[0])}<b>${openBirds().includes(b) ? `From ${b.name}, one day` : 'From someone new'}</b><p>${got(b)} of 3 problems solved</p></article>`).join('')}</div></section>`, 'presents');
+function hatch() {
+  if (S.eggs < 1) return games();
+  let taps = 0;
+  show(`<section class="loot"><h2>Tap to hatch it</h2><p id="tip">Tap, tap, tap…</p><button class="crack" id="egg" aria-label="Egg">${egg('#ffd0dc', '#e0245e', S.cards.length + 3)}</button></section>`, 'games', false, games);
+  $('#egg').onclick = () => {
+    const e = $('#egg').firstChild; e.classList.remove('shake'); void e.getBoundingClientRect(); e.classList.add('shake'); chirp([400 + taps * 200], .06, 'square');
+    if (++taps < 4) return void ($('#tip').textContent = ['', 'It moved!', 'There’s a crack!', 'Nearly…'][taps]);
+    const left = EGGS.map((_, i) => i).filter(i => !S.cards.includes(i)); S.eggs--;
+    if (left.length) { const i = any(left); S.cards.push(i); save(); reveal(EGGS[i], `Card ${S.cards.length} of ${EGGS.length}`); } else { S.seeds += 60; save(); reveal(any(EGGS), 'You have every card, so here are 60 seeds.'); }
+  };
+  const reveal = (E, note) => {
+    show(`<section class="loot"><div class="art">${egg('#fff3c4', '#ffb52e', 9)}</div><h2>${E[0]}</h2><p>${E[1]}</p><p>${note}</p><button class="main" id="on">${S.eggs ? 'Hatch another' : 'Lovely!'}</button></section>`, 'games', false, games);
+    yay(); burst(26); say(E[0] + '. ' + E[1]); $('#on').onclick = () => S.eggs ? hatch() : games();
+  };
 }
-
-/* ---------- golden quiz: remember a fact, turn its feather gold ---------- */
-function quiz() {
-  const have = CASES.filter(c => S.solved[c.id]), todo = have.filter(c => !S.gold[c.id]);
-  if (have.length < 3) return show(`<section class="page quiz"><h2>Golden quiz</h2><p class="claim">Collect ${3 - have.length} more feather${have.length === 2 ? '' : 's'}, then come back. Remember a fact and its feather turns gold.</p>${feather('', '', 0, 1)}<button class="main" data-go="home">Find some birds</button></section>`, 'quiz');
-  const list = shuffle(todo.length ? todo : have).slice(0, 5); let i = 0, right = 0;
+// Sixty seconds, two birds, one clue. Wrong answers cost three seconds.
+function rush() {
+  if (count(S.solved) < 5) return games();
+  const pool = CASES.filter(c => S.solved[c.id]), birds = [...new Set([...met(), ...pool.map(c => c.bird)])]; let score = 0, combo = 0, end = 0, deck = [], lock = false;
+  const total = 60000;
+  show(`<section class="page rush"><div class="bar rushbar"><i id="time" style="width:100%;transition:none"></i></div><p class="num" id="pts">0</p><div id="q"></div></section>`, 'games', true, games);
+  end = Date.now() + total;
   const ask = () => {
-    if (i === list.length) { if (right) yay(); return show(`<section class="page quiz"><h2>You remembered ${right} of ${list.length}</h2>${feather('', '', 2, 1)}<p class="claim">${count(S.gold)} of ${CASES.length} feathers are gold.</p><button class="main" data-go="quiz">Another round</button><button class="quiet" data-go="home">Back to the birds</button></section>`, 'quiz'); }
-    const c = list[i], pool = openBirds().filter(b => b !== c.bird), o = shuffle([c.bird, ...shuffle(pool).slice(0, 3)]);
-    show(`<section class="page quiz"><h2>Golden quiz</h2><p>Question ${i + 1} of ${list.length}</p><p class="claim">${c.clue}</p><div class="opts">${o.map(b => `<button class="opt" data-b="${b.id}">${bird(b.id)}${b.species}</button>`).join('')}</div><div id="after"></div></section>`, 'quiz');
+    lock = false; deck = deck.length ? deck : shuffle(pool); const c = deck.pop(), o = shuffle([c.bird, any(birds.filter(b => b !== c.bird))]);
+    $('#q').innerHTML = `<p class="claim">${c.clue}</p><div class="opts side">${o.map(b => `<button class="opt" data-b="${b.id}">${bird(b.id)}${b.name}<br>${b.species}</button>`).join('')}</div>`;
+    $('#q').onclick = e => {
+      const t = e.target.closest('.opt'); if (!t || lock) return; lock = true; const ok = t.dataset.b === c.bird.id;
+      if (ok) { score++; combo++; good(combo); t.classList.add('right'); $('#pts').textContent = score; if (combo % 5 === 0) { burst(14); pop(`${combo} in a row!`); } later(ask, 240); }
+      else { combo = 0; end -= 3000; bad(); t.classList.add('why'); $(`[data-b=${c.bird.id}]`).classList.add('right'); later(ask, 1000); }
+    };
+  };
+  const tick = () => { const left = end - Date.now(); if (left <= 0) return finish(); $('#time').style.width = left / total * 100 + '%'; later(tick, 100); };
+  const finish = () => {
+    const best = score > S.speed; S.speed = Math.max(S.speed, score); S.seeds += score * 2; loot = []; save();
+    show(`<section class="loot"><div class="art">${you()}</div><h2>${best ? 'New best score!' : 'Time’s up!'}</h2><p class="num">${score}</p><p>+${score * 2} seeds. ${best ? '' : `Your best is ${S.speed}.`}</p><button class="main" id="on">${loot.length ? 'Open your reward' : 'Play again'}</button><button class="quiet" data-go="games">Back to games</button></section>`, 'games', true, games);
+    yay(); if (best) burst(30); $('#on').onclick = () => loot.length ? nextLoot(games) : rush();
+  };
+  ask(); tick();
+}
+function quiz() {
+  const have = CASES.filter(c => S.solved[c.id]), todo = have.filter(c => !S.gold[c.id]); if (have.length < 3) return games();
+  const list = shuffle(todo.length ? todo : have).slice(0, 5); let i = 0, right = 0; loot = [];
+  const ask = () => {
+    if (i === list.length) {
+      const all = right === list.length && list.length === 5; if (all) S.seeds += 20; save(); if (right) { yay(); burst(24); }
+      show(`<section class="loot"><div class="art">${feather('', '', 2, 1)}</div><h2>You remembered ${right} of ${list.length}</h2><p>${all ? 'Perfect round! 20 bonus seeds. ' : ''}${count(S.gold)} of ${CASES.length} feathers are gold.</p><button class="main" id="on">${loot.length ? 'Open your reward' : 'Another round'}</button><button class="quiet" data-go="games">Back to games</button></section>`, 'games', true, games);
+      $('#on').onclick = () => loot.length ? nextLoot(games) : quiz(); return;
+    }
+    const c = list[i], o = shuffle([c.bird, ...shuffle(BIRDS.filter(b => b !== c.bird && (got(b) || met().includes(b)))).slice(0, 3)]);
+    show(`<section class="page quizz"><div class="bar"><i style="width:${i / list.length * 100}%"></i></div><p class="claim">${c.clue}</p><div class="opts">${o.map(b => `<button class="opt" data-b="${b.id}">${bird(b.id)}${b.species}</button>`).join('')}</div></section>`, 'games', true, games);
     view.querySelector('.opts').onclick = e => {
-      const t = e.target.closest('.opt'); if (!t || t.disabled) return; const ok = t.dataset.b === c.bird.id;
-      if (ok) { right++; S.gold[c.id] = 1; good(); } else bad(); save(); shell();
-      view.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.dataset.b === c.bird.id) x.classList.add('right'); });
-      const msg = ok ? 'Yes! That feather is now gold.' : `It’s the ${c.bird.species.toLowerCase()}. ${c.fact}`;
-      $('#after').innerHTML = `<p class="no">${msg}</p><button class="main" id="next">${i + 1 < list.length ? 'Next question' : 'See how you did'}</button>`; say(msg);
-      $('#next').onclick = () => { i++; ask(); }; $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
+      const t = e.target.closest('.opt'); if (!t) return; const ok = t.dataset.b === c.bird.id;
+      if (ok) { right++; if (!S.gold[c.id]) S.seeds += 5; S.gold[c.id] = 1; quest('quiz', 1); good(right * 2); } else bad(); save(); i++;
+      show(`<section class="loot"><div class="art">${ok ? plume(c) : bird(c.bird.id)}</div><h2>${ok ? 'That feather’s gold now!' : `It’s the ${low(c.bird.species)}`}</h2><p>${c.fact}</p><button class="main" id="on">${i < list.length ? 'Next question' : 'See how you did'}</button></section>`, 'games', true, games);
+      if (ok) burst(16); say(c.fact); $('#on').onclick = ask;
     };
   };
   ask();
 }
 
+/* ---------- album ---------- */
+let part = 'feathers';
+function album() {
+  const n = count(S.solved), PART = {
+    feathers: () => `<p>${n} of ${CASES.length}. Tap a feather to read its fact or replay it for more stars. You have ${starSum()} of ${CASES.length * 3} stars.</p><div class="list">${BIRDS.map(b => met().includes(b)
+      ? `<article class="card">${bird(b.id)}<div><h3>${b.name}</h3>${b.species}. ${b.home}<div class="row">${b.cases.map(c => S.solved[c.id] ? `<button data-fact="${c.id}" aria-label="${c.stage} feather${S.gold[c.id] ? ', gold' : ''}">${plume(c)}</button>` : `<span>${plume(c)}</span>`).join('')}</div></div></article>`
+      : `<article class="card locked">${bird(b.id)}<div><h3>Who’s this?</h3>Lives in ${PLACES.find(p => p.id === b.place).name.replace('The ', 'the ')}</div></article>`).join('')}</div>`,
+    love: () => `<p>Finish all five chapters and the couple moves in. ${BIRDS.filter(b => got(b) === 5).length} of ${BIRDS.length} so far.</p><div class="tree"><svg class="crown" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true"><path d="M180 400Q196 300 184 200H220Q208 300 226 400Z" fill="#7a3b3f"/><path d="M200 380C40 270 -20 150 30 70C70 0 170 10 200 80C230 10 330 0 370 70C420 150 360 270 200 380Z" fill="#e0245e" opacity=".55"/></svg><div class="couples">${BIRDS.map(b => { const ok = got(b) === 5; return `<div class="couple${ok ? '' : ' locked'}"><div>${bird(b.id, '', ok ? 'idle' : '')}${bird(b.id, b.id === 'mandarin' ? 'f' : mateOf(b), 'mate')}</div>${ok ? b.name : `${got(b)} of 5`}</div>`; }).join('')}</div></div>`,
+    presents: () => `<p>A bird brings you something after three chapters.</p><div class="gifts">${BIRDS.map(b => got(b) >= 3 ? `<article class="gift">${thing(b.present[0])}<b>${b.present[1]}</b>From ${b.name}. ${b.present[2]}</article>` : `<article class="gift locked">${thing(b.present[0])}<b>A mystery</b>${got(b)} of 3 chapters</article>`).join('')}</div>`,
+    eggs: () => `<p>${S.cards.length} of ${EGGS.length}. You get a new egg every day you visit.</p><div class="list">${S.cards.map(i => `<article class="card">${egg('#fff3c4', '#ffb52e', i + 2)}<div><h3>${EGGS[i][0]}</h3>${EGGS[i][1]}</div></article>`).join('') || '<article class="card locked">' + egg('#ccc', '#999') + '<div><h3>None yet</h3>Hatch your first egg in Games.</div></article>'}</div>`,
+    letters: () => `<p>Everything Percy has sent so far.</p>${unread() ? '<button class="main" data-go="letter">Open a new letter</button><br>' : ''}<div class="list">${LETTERS.map((L, i) => i < S.letters ? `<article class="letter" style="rotate:0deg"><h2>${L[1]},</h2>${L[2]}<em>${L[3]}</em></article>` : i === S.letters && !unread() ? `<article class="card locked">${thing('letter')}<div><h3>Next letter</h3>Arrives at ${L[0]} feathers</div></article>` : '').join('')}</div>`
+  };
+  show(`<section class="page"><h2>Your album</h2><div class="chips">${[['feathers', 'Feathers'], ['love', 'Love tree'], ['presents', 'Presents'], ['eggs', 'Egg cards'], ['letters', 'Letters']].map(([k, l]) => `<button data-part="${k}" aria-pressed="${part === k}">${l}</button>`).join('')}</div>${PART[part]()}</section>`, 'album');
+}
+
+/* ---------- you ---------- */
+function youPage() {
+  const r = rank(), n = count(S.solved), up = RANKS[r + 1];
+  show(`<section class="page"><div class="me">${you('idle')}<div style="flex:1"><h2>${esc(S.name)}</h2><b>${RANKS[r][1]}</b>${up ? `<div class="bar"><i style="width:${(n - RANKS[r][0]) / (up[0] - RANKS[r][0]) * 100}%"></i></div>${s(up[0] - n, 'feather')} to ${up[1]}` : ''}</div></div>
+    <p>Best streak ${S.best}. ${starSum()} of ${CASES.length * 3} stars. ${s(S.matches, 'match').replace('matchs', 'matches')} made. Speed dating best ${S.speed}. ${s(S.days, 'day')} visited.</p>
+    <h3 style="font-size:26px;margin-bottom:8px">Wardrobe</h3><div class="gifts">${HATS.map(([id, t, cost]) => { const own = S.hats.includes(id), on = S.hat === id; return `<article class="gift${on ? ' on' : ''}">${hatIcon(id)}<b>${t}</b><button class="main" data-hat="${id}"${!own && S.seeds < cost ? ' disabled style="opacity:.45"' : ''}>${on ? 'Take off' : own ? 'Wear it' : `${cost} seeds`}</button></article>`; }).join('')}</div>
+    <h3 style="font-size:26px;margin:20px auto 0">Personality</h3><div class="selves" style="max-width:1100px">${SELVES.map(x => `<button class="self" data-self="${x.id}" aria-pressed="${x.id === S.self}">${hero(x.c, '')}<span><b>${x.name}</b>${x.power}</span></button>`).join('')}</div>
+    <button class="main" id="sound">${S.sound ? 'Turn sound off' : 'Turn sound on'}</button><button class="quiet" id="how">How to play</button><button class="quiet" id="reset">Start again from the beginning</button></section>`, 'you');
+  view.onclick = null;
+  $('#sound').onclick = e => { S.sound = !S.sound; save(); e.target.textContent = S.sound ? 'Turn sound off' : 'Turn sound on'; good(); };
+  let sure; $('#reset').onclick = e => { if (!sure) { sure = true; e.target.textContent = 'Really lose everything? Tap again to confirm'; return; } S = structuredClone(FRESH); save(); intro(); };
+  $('#how').onclick = () => intro(youPage);
+}
+
 /* ---------- wiring ---------- */
-const GO = { home, feathers, presents, quiz };
-$('#home').onclick = home;
-$('#sound').onclick = () => { S.sound = !S.sound; save(); shell(); good(); };
+const GO = { map, games, album, you: youPage, quiz, rush, hatch, letter: () => letter() };
+$('#home').onclick = () => map(); $('#back').onclick = () => goBack && goBack();
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'), c = e.target.closest('[data-case]'), f = e.target.closest('[data-fact]');
-  if (g) GO[g.dataset.go](); else if (c) { good(); play(c.dataset.case); }
-  else if (f) { const card = f.closest('.card'); let n = card.querySelector('.note'); if (!n) { n = document.createElement('p'); n.className = 'note'; card.append(n); } n.textContent = CASE[f.dataset.fact].fact; say(n.textContent); }
+  const t = k => { const x = e.target.closest(`[data-${k}]`); return x && !x.disabled && x.dataset[k]; }; let v;
+  if (v = t('go')) GO[v]();
+  else if (v = t('travel')) travel(v);
+  else if (v = t('case')) { good(); play(v); }
+  else if (v = t('part')) { part = v; album(); }
+  else if (v = t('hat')) { const h = HATS.find(x => x[0] === v); if (!S.hats.includes(v)) { if (S.seeds < h[2]) return; S.seeds -= h[2]; S.hats.push(v); S.hat = v; yay(); burst(20); } else { S.hat = S.hat === v ? '' : v; good(); } save(); const y = view.scrollTop; youPage(); view.scrollTop = y; }
+  else if (tab === 'you' && (v = t('self'))) { S.self = v; save(); good(); const y = view.scrollTop; youPage(); view.scrollTop = y; }
+  else if (v = t('fact')) { const card = e.target.closest('.card'); let n = card.querySelector('.note'); if (!n) { n = document.createElement('p'); n.className = 'note'; card.append(n); } n.innerHTML = `${starRow(S.stars[v] || 0)}${CASE[v].fact}<button class="quiet" data-case="${v}">Play this again</button>`; say(CASE[v].fact); good(); }
 });
-home();
+map();
 }

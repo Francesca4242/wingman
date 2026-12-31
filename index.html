@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <title>Wingman</title>
-<meta name="claude:search" content="Wingman is a bird matchmaking game. You help lonely, nesting and exhausted birds with real relationship problems through quick games (choose a plan, copy a dance, catch nest materials, spot the cuckoo egg), and learn true bird facts. Collect feathers and presents, then turn feathers gold in a quiz. Illustrated birds on a coral sunset. Educational nature quiz, dating sim, collecting game.">
+<meta name="claude:search" content="Wingman is a bird matchmaking adventure. Play as a wingman for a pigeon's dating agency, travel a world map from village to river, ice, forest and bush, and help 20 birds through five-chapter love stories by swiping through bird dating profiles, spotting catfish and playing quick games. Learn 130 bird facts, collect feathers, presents, letters and egg cards, dress up your bird, do daily quests, speed dating and a quiz. Illustrated nature game, swipe matchmaking, dating sim, collecting game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ff9d8c">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Shrikhand&display=swap">
+<meta name="theme-color" content="#5b1540">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Oleo+Script:wght@700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
+  <button id="back" hidden>Back</button>
   <h1><button id="home">Wingman</button></h1>
   <div id="stats"></div>
-  <button id="sound" aria-pressed="true">Sound on</button>
 </header>
 <main id="view" tabindex="-1"></main>
 <nav id="tabs" aria-label="Main"></nav>
+<div id="fx" aria-hidden="true"></div>
 <div id="live" aria-live="polite"></div>
 <noscript>Wingman needs JavaScript to run.</noscript>
 <script src="birds-art.js"></script>
