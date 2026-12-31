@@ -131,3 +131,25 @@ All from iNaturalist, trimmed, filtered and volume-matched. Most are CC0 or CC B
 - `roadrunner1.mp3`: Jaxon Rickel, CC-BY, https://www.inaturalist.org/observations/10521072
 - `toucan1.mp3`: Celso Henrique Varela Rios, CC-BY, https://www.inaturalist.org/observations/282343155
 - `macaw1.mp3`: keesgroenendijk, CC-BY, https://www.inaturalist.org/observations/411846948
+
+## The story test page (`rob.html`)
+
+A separate trial of a story version. The live game does not use any of these files, and the page saves under its own key, `wingman-rob-test`.
+
+| File | What it holds |
+| --- | --- |
+| `rob.html` | The page |
+| `rob.js` | Everything said in Rob's story, the dating profiles, the endings and the facts |
+| `story.js` | The machinery: scenes, swiping, messages, the flight, the Bird Book and the menu |
+| `story.css` | How it looks |
+
+It reuses `birds-art.js`, `cases.js` and `calls/`. Facts marked `f('robin', 0)` in `rob.js` come from `cases.js`. These are new, with where they were checked:
+
+- Robins fighting, sometimes to the death: BTO and Natural History Museum robin pages
+- Birds attacking their reflection: Cornell Lab, All About Birds
+- City robins singing at night: Fuller, Warren & Gaston 2007, Biology Letters 3(4)
+- Robins from northern and eastern Europe wintering in Britain: BTO BirdFacts
+- Robins following gardeners: RSPB
+- Postmen nicknamed "robins" (a popular story, and worded as one): The Postal Museum
+- Robins feeding other species' chicks: BTO, Cross-species feeding
+- Swift at about 111 km/h: Henningsson and others 2010, Journal of the Royal Society Interface
