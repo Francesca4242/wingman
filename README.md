@@ -6,7 +6,9 @@ You are the wingman at a struggling dating agency for birds, run by a pigeon cal
 
 ## What's in it
 
-- 6 places, 23 birds, and a five-chapter love story for each one: 115 chapters, 115 facts
+- 9 places (village, rivers, moorland, sea cliffs, oceans, desert, jungle, Down Under, Antarctica), 37 birds, and a five-chapter love story for each one: 185 chapters, 185 facts
+- Four bird clubs to fill: all 18 penguins, 16 cormorants, 14 long-distance flyers and 8 jungle birds
+- A searchable Bird Book that keeps every fact you've learned, plus 55 "How birds work" facts that are open from the start
 - The map follows Percy's trail and only shows the places you've reached, plus the next one
 - Five ways to find a match, which change from level to level: swiping, planning a date, party pairs, mystery texts, and flip and match. All but swiping can also be played from the Games tab
 - When swiping, you go through dating profiles to find a match for each client. Some are blind dates, and some are catfish: the right photo with another bird's life story
@@ -14,12 +16,12 @@ You are the wingman at a struggling dating agency for birds, run by a pigeon cal
 - An Install button puts it on a phone or computer as an app. It works offline, bird calls included
 - Presents with a joke from Peg on every fifth level
 - Real bird calls: voice notes on blind dates, a play button for each bird, and a "Who's calling?" listening game
-- Peg and Percy's story, told in 10 letters that arrive as you collect feathers
-- Feathers, presents, a love tree of happy couples, and 30 egg cards with a bonus fact each
+- Peg and Percy's story, told in 16 letters that arrive as you collect feathers
+- Feathers, presents, a love tree of happy couples, and 50 egg cards with a bonus fact each
 - Star ratings for every chapter, and you can replay for three stars
 - Speed dating (60 seconds, beat your best) and the golden quiz (remember a fact, turn its feather gold)
 - A new egg every day and three daily quests
-- Three personalities with different powers, 10 ranks, and hats to buy with seeds
+- Three personalities with different powers, 11 ranks, and hats to buy with seeds
 
 Progress is saved in the browser, on that device only.
 
@@ -32,6 +34,7 @@ Open `index.html` in a browser. There is nothing to install or build. Pushing to
 | File | What's in it |
 | --- | --- |
 | `cases.js` | Birds, chapters, jokes, facts, places, letters, dating profiles, perfect dates, egg cards, hats. **Edit this one to add or change content.** |
+| `clubs.js` | Bird clubs (name, home, clue, fact and look for each member) and the "How birds work" facts |
 | `calls/` | Bird recordings. Credits and licences are in `cases.js`, and shown in the game under You |
 | `birds-art.js` | Drawings of everything (SVG) |
 | `game.js` | The game itself |
@@ -71,8 +74,17 @@ When you change any file, bump the `?v=` numbers in `index.html` so phones fetch
 - Emperor penguins: [Australian Antarctic Programme](https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/breeding-cycle/), [Animal Diversity Web](https://animaldiversity.org/accounts/Aptenodytes_forsteri/)
 - Adélie penguins: [Australian Antarctic Programme](https://www.antarctica.gov.au/about-antarctica/animals/penguins/adelie-penguin/), [Ballard and others, 2010, on migration](https://esajournals.onlinelibrary.wiley.com/doi/10.1890/09-0688.1)
 - Snow petrels: [New Zealand Birds Online](https://www.nzbirdsonline.org.nz/species/snow-petrel), [foraging ranges and stomach oil](https://link.springer.com/article/10.1186/s40462-025-00609-7)
+- Curlews: [BTO](https://www.bto.org/learn/about-birds/birdfacts/curlew), [oldest UK curlew, GWCT](https://www.gwct.org.uk/news/news/2026/march/new-forest-curlew-becomes-the-oldest-living-bird-of-its-species-in-the-uk)
+- Fulmars: [BTO](https://www.bto.org/learn/about-birds/birdfacts/fulmar)
+- Sandgrouse feathers: [MIT](https://news.mit.edu/2023/scientists-uncover-sandgrouse-hold-water-feathers-0411)
+- Roadrunners: [National Geographic](https://www.nationalgeographic.com/animals/birds/facts/greater-roadrunner), [Audubon](https://audubon.org/field-guide/bird/greater-roadrunner)
+- Ostriches: [National Geographic](https://www.nationalgeographic.com/magazine/article/they-may-look-goofy-but-ostriches-are-nobodys-fool-feature), [Smithsonian's National Zoo](https://www.nationalzoo.si.edu/node/16512)
+- Toucans: [Animal Diversity Web](https://animaldiversity.org/accounts/Ramphastos_toco/), [beaks as radiators](https://www.allaboutbirds.org/news/toucans-use-enormous-bills-to-cool-off/)
+- Scarlet macaws: [Animal Diversity Web](https://animaldiversity.org/accounts/Ara_macao/), [Discover Wildlife](https://www.discoverwildlife.com/animal-facts/birds/scarlet-macaw-facts)
+- Flightless cormorants: [Wikipedia](https://en.wikipedia.org/wiki/Flightless_cormorant)
+- Wandering albatross energy use: [Weimerskirch and others, 2000](https://pmc.ncbi.nlm.nih.gov/articles/PMC1690761)
 
-Some smaller facts, and the egg cards, were written from general knowledge and have not been individually checked against a source.
+Some smaller facts, the bird clubs, "How birds work" the egg cards were written from general knowledge and have not been individually checked against a source.
 
 ## Bird call recordings
 
@@ -110,3 +122,12 @@ All from iNaturalist, trimmed, filtered and volume-matched. Most are CC0 or CC B
 - `lyrebird1.mp3`: jimchurches, CC-BY-SA, https://www.inaturalist.org/observations/165086325
 - `lyrebird2.mp3`: Donald Davesne, CC-BY, https://www.inaturalist.org/observations/218101837
 - `emu1.mp3`: gsexauer, CC0, https://www.inaturalist.org/observations/175847918
+- `curlew1.mp3`: Christoph Moning, CC-BY, https://www.inaturalist.org/observations/74245668
+- `grouse1.mp3`: Geoff Morgan, CC-BY, https://www.inaturalist.org/observations/357517504
+- `fulmar1.mp3`: Hilary Rose Dawson, CC-BY, https://www.inaturalist.org/observations/5017250
+- `cormorant1.mp3`: Donald Davesne, CC-BY, https://www.inaturalist.org/observations/204003248
+- `tern1.mp3`: Pieter Huybrechts, CC0, https://www.inaturalist.org/observations/231149062
+- `godwit1.mp3`: Sam Hambly, CC-BY, https://www.inaturalist.org/observations/402270834
+- `roadrunner1.mp3`: Jaxon Rickel, CC-BY, https://www.inaturalist.org/observations/10521072
+- `toucan1.mp3`: Celso Henrique Varela Rios, CC-BY, https://www.inaturalist.org/observations/282343155
+- `macaw1.mp3`: keesgroenendijk, CC-BY, https://www.inaturalist.org/observations/411846948
