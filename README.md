@@ -84,7 +84,7 @@ When you change any file, bump the `?v=` numbers in `index.html` so phones fetch
 - Flightless cormorants: [Wikipedia](https://en.wikipedia.org/wiki/Flightless_cormorant)
 - Wandering albatross energy use: [Weimerskirch and others, 2000](https://pmc.ncbi.nlm.nih.gov/articles/PMC1690761)
 
-Some smaller facts, the bird clubs, "How birds work" the egg cards were written from general knowledge and have not been individually checked against a source.
+Some smaller facts, the bird clubs, "How birds work" and the egg cards were written from general knowledge and have not been individually checked against a source.
 
 ## Bird call recordings
 
