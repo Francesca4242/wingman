@@ -153,3 +153,10 @@ It reuses `birds-art.js`, `cases.js` and `calls/`. Facts marked `f('robin', 0)` 
 - Postmen nicknamed "robins" (a popular story, and worded as one): The Postal Museum
 - Robins feeding other species' chicks: BTO, Cross-species feeding
 - Swift at about 111 km/h: Henningsson and others 2010, Journal of the Royal Society Interface
+
+How the test story works, for anyone editing `rob.js`:
+
+- `f('robin', 2, 'sing')` picks a fact by the chapter's own `k` number in `cases.js`, not its place in the list. The last word must appear in the fact, or the browser console shows an error.
+- The first swipe comes within four taps, and there are never more than five speech bubbles in a row without something to do.
+- When the spark drops to 25 or less, the date threatens to leave. You get one chance per scene to save it (`save` in `DATE_BITS`).
+- Each partner says something about themselves on the first date (`tell`). It comes true in their own event in scene 3 and with the cat in scene 4. Spotting both gives the secret ending. The kind-sounding answer is always the wrong one.

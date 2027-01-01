@@ -5,6 +5,8 @@ const $ = (q, r = document) => r.querySelector(q), app = $('#app'), ui = $('#ui'
 const KEY = 'wingman-rob-test'; // kept apart from the live game's save
 const FRESH = { scene: 0, st: {}, snaps: [], seen: {}, ends: {}, book: [], extras: [], hints: {}, gossip: -1, last: 0, mute: 0, over: 0 };
 let D; try { D = { ...FRESH, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { D = { ...FRESH }; }
+if (D.v !== 2) { // correct the Bird Books saved while some facts were mixed up
+  D.book = [...new Set(D.book.flatMap(k => SHOWN_V1[k] ? [k, SHOWN_V1[k]] : [k]))].filter(k => FACTS[k]); D.v = 2; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let run = 0, fast = false, sceneNo = -1;
@@ -127,7 +129,7 @@ const NAME = { robin: 'Robin', swift: 'Swift', jackdaw: 'Jackdaw', barnowl: 'Bar
 const toast = t => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; over.append(e); setTimeout(() => e.remove(), 1800); };
 const meet = k => { if (k && !D.book.includes(k)) { D.book.push(k); save(); return true; } };
 const why = (k, done) => { const x = FACTS[k]; if (meet(k)) toast('Saved in your Bird Book'); const e = document.createElement('div'); e.className = 'fact';
-  e.innerHTML = `<div role="dialog" aria-label="Bird fact"><div class="art">${face(bird(x.bird), 'happy')}</div><h2>Yes, really</h2><p>${x.text}</p>${x.src ? `<p class="src">Checked with: ${x.src}</p>` : ''}<div class="acts">${CALLING.includes(x.bird) ? `<button class="quiet">Hear a ${NAME[x.bird].toLowerCase()}</button>` : '<span></span>'}<button class="big">Back to the gossip</button></div></div>`;
+  e.innerHTML = `<div role="dialog" aria-label="Bird fact"><div class="art">${face(bird(x.bird), 'happy')}</div><h2>Yes, really</h2><p>${x.text}</p>${x.src ? `<p class="src">Checked with: ${x.src}</p>` : ''}<div class="acts">${CALLING.includes(x.bird) ? `<button class="quiet">Hear a ${NAME[x.bird].toLowerCase()}</button>` : ''}<button class="big">Back to the gossip</button></div></div>`;
   over.append(e); const q = $('.quiet', e); if (q) q.onclick = () => call(x.bird); const shut = () => { callA && callA.pause(); e.remove(); done && done(); }; $('.big', e).onclick = shut; e.onclick = v => { if (v.target === e) shut(); }; $('.big', e).focus({ preventScroll: true }); SFX.up(); };
 
 /* ---------- drag helper, shared by every swipe ---------- */
@@ -138,18 +140,29 @@ const drag = (e, move, end) => { let x0 = null, dx = 0, id;
 };
 const FINGER = `<svg class="fing" viewBox="0 0 60 70">${pa('M22 8C22 0 34 0 34 8V30L52 36C58 38 57 46 55 52L50 68H24L8 46C4 40 12 34 17 39L22 44Z', '#fff')}${li('M22 44V8C22 0 34 0 34 8V30L52 36C58 38 57 46 55 52L50 68H24L8 46C4 40 12 34 17 39L22 44', '#36102a', 3)}</svg>`;
 
+const PROPS = {
+      scrap: `<svg viewBox="0 0 200 130">${pa('M8 10H192L170 34L186 58L160 84L172 104L140 122H8Z', '#fff')}${li('M8 10H192L170 34L186 58L160 84L172 104L140 122H8Z', '#36102a', 3)}${pa('M8 10L100 78L192 10Z', '#ffe3e4')}${li('M8 10L100 78L190 12', '#e0245e', 4)}<text x="22" y="110" font-family="DynaPuff" font-size="15.5" fill="#36102a">To my darling G...</text></svg>`,
+      back: `<svg viewBox="0 0 200 130">${pa('M8 10H192L170 34L186 58L160 84L172 104L140 122H8Z', '#fff')}${li('M8 10H192L170 34L186 58L160 84L172 104L140 122H8Z', '#36102a', 3)}<circle cx="62" cy="62" r="38" fill="none" stroke="#36102a" stroke-width="4"/><circle cx="62" cy="62" r="29" fill="none" stroke="#36102a" stroke-width="2"/><text x="62" y="68" text-anchor="middle" font-family="DynaPuff" font-size="10" fill="#36102a">COOKHAM</text>${pa('M178 20C140 26 112 60 108 112C146 100 176 66 178 20Z', '#c8571e')}${li('M176 24L104 118', '#6d2a10', 3)}${li('M12 104q14 -14 26 0t26 0', '#5c8f4a', 6)}</svg>`, worm: thing('worm'),
+  gift: thing('gift'), pot: `<svg viewBox="0 0 120 120">${rect(18, 22, 84, 22, '#e08a5c', 5)}${pa('M26 44H94L84 108H36Z', '#c46b45')}${pa('M74 44H94L84 108H70Z', '#a85636')}</svg>` };
+
 /* ---------- what the script in rob.js can ask for ---------- */
 let S = null;
+const LOW = 25, gauge = () => { const m = $('.meter'); if (!m) return; const low = S.spark <= LOW, near = S.spark <= 42; $('span', m).textContent = low ? 'About to leave!' : near ? S.warned ? 'No more chances' : 'Getting shaky' : 'Spark'; $('#client').classList.toggle('low', low); $('#client').classList.toggle('near', near && !low); };
 const ORDER = { rob: 'Rob', peg: 'Peg' };
 const g = {
   get S() { return S; }, save, set, put, drop: dropA, shake, weather, sfx: k => SFX[k] && SFX[k](),
-  client(on) { const c = $('#client'); c.hidden = !on; if (on) c.innerHTML = pic('rob', 'plain') + '<p>Rob wants to share his garden</p>'; },
-  meter(on) { const c = $('#client'); $('.meter', c)?.remove(); if (on && !c.hidden) c.insertAdjacentHTML('beforeend', `<div class="meter">Spark<i><b style="width:${S.spark}%"></b></i></div>`); },
-  spark(n) { S.spark = Math.max(0, Math.min(100, S.spark + n)); const m = $('.meter'); if (m) { $('b', m).style.width = S.spark + '%'; m.classList.remove('up', 'down'); void m.offsetWidth; m.classList.add(n > 0 ? 'up' : 'down'); } emote(cast.date ? 'date' : 'rob', n > 0 ? heart() : PUFF, n > 0 ? Math.ceil(n / 4) : 2); SFX[n > 0 ? 'up' : 'down'](); },
-  prop(k) { $('.prop')?.remove(); const art = {
-      scrap: `<svg viewBox="0 0 200 130">${pa('M8 10H192L170 34L186 58L160 84L172 104L140 122H8Z', '#fff')}${pa('M8 10L100 78L192 10Z', '#ffe3e4')}${li('M8 10L100 78L190 12', '#e0245e', 4)}<text x="22" y="110" font-family="DynaPuff" font-size="15.5" fill="#36102a">To my darling G...</text></svg>`,
-      back: `<svg viewBox="0 0 200 130">${pa('M8 10H192L170 34L186 58L160 84L172 104L140 122H8Z', '#fff')}<circle cx="62" cy="62" r="38" fill="none" stroke="#36102a" stroke-width="4"/><circle cx="62" cy="62" r="29" fill="none" stroke="#36102a" stroke-width="2"/><text x="62" y="68" text-anchor="middle" font-family="DynaPuff" font-size="10" fill="#36102a">COOKHAM</text>${pa('M178 20C140 26 112 60 108 112C146 100 176 66 178 20Z', '#c8571e')}${li('M176 24L104 118', '#6d2a10', 3)}${li('M12 104q14 -14 26 0t26 0', '#5c8f4a', 6)}</svg>`, worm: thing('worm') }[k];
-    ui.insertAdjacentHTML('beforebegin', `<div class="prop" ${k === 'worm' ? 'style="width:110px;margin-left:-55px"' : ''}>${art}</div>`); SFX.up(); },
+  client(on) { const c = $('#client'); c.hidden = !on; c.classList.remove('low', 'near'); if (on) c.innerHTML = pic('rob', 'plain') + '<p>Rob wants to share his garden</p>'; },
+  meter(on) { const c = $('#client'); $('.meter', c)?.remove(); if (on && !c.hidden) c.insertAdjacentHTML('beforeend', `<div class="meter"><span></span><i><b style="width:${S.spark}%"></b></i></div>`); gauge(); },
+  spark(n) { S.spark = Math.max(0, Math.min(100, S.spark + n)); const m = $('.meter'); if (m) { $('b', m).style.width = S.spark + '%'; m.classList.remove('up', 'down'); void m.offsetWidth; m.classList.add(n > 0 ? 'up' : 'down'); } gauge(); if (n < -8) shake(); emote(cast.date ? 'date' : 'rob', n > 0 ? heart() : PUFF, n > 0 ? Math.ceil(n / 4) : 3); SFX[n > 0 ? 'up' : 'down'](); },
+  // Call after anything that can go badly. If the spark is nearly out there's one chance to save it. False means they've walked out.
+  async check() { if (!cast.date || S.spark > LOW) return true; const v = DATE_BITS[S.date].save, name = DATES_ROB[S.date].name;
+    if (!S.warned) { S.warned = 1; gauge(); SFX.gasp(); await g.date(v.say, 'angry'); if (await g.pick(`${name}’s about to leave!`, ...v.o, { tip: 'You’ve got one chance to save this.', risk: 2 }) === v.win) { g.spark(46 - S.spark); await g.date(v.yes, 'happy'); return true; } }
+    shake(); await g.date(v.no, 'angry'); (S.gone = S.gone || []).push(S.date); S.notice = 0; g.drop('date'); g.meter(false); $('#client').classList.remove('low', 'near'); SFX.flop(); ui.innerHTML = '<div class="shout bad"></div>'; $('.shout', ui).textContent = `${name}’s gone!`; await wait(1200); ui.innerHTML = ''; await g.rob(v.rob, 'sad'); return false; },
+  prop(k) { $('.prop')?.remove(); ui.insertAdjacentHTML('beforebegin', `<div class="prop ${k}">${PROPS[k]}</div>`); SFX.up(); },
+  // An object you move with your own finger: swipe it (or tap) and `to` is underneath.
+  async lift(from, label, to) { fast = false; $('.prop')?.remove(); ui.innerHTML = `<button class="lift"><span class="prop ${from}">${PROPS[from]}</span><span class="hint"><span></span></span></button>`; const e = $('.lift'), o = $('.prop', e); $('.hint span', e).textContent = label;
+    await live(ok => { let done = 0; const go = d => { if (done++) return; SFX.rustle(); o.animate([{ transform: o.style.transform || 'none' }, { transform: `translateX(${d * 420}px) rotate(${d * 50}deg)` }], { duration: calm ? 1 : 340, fill: 'forwards', easing: 'ease-in' }).onfinish = () => ok(); }; drag(e, dx => { o.style.animation = 'none'; o.style.transform = `translateX(${dx}px) rotate(${dx / 9}deg)`; }, dx => { if (Math.abs(dx) > 50) go(Math.sign(dx)); else o.style.transform = ''; }); e.onclick = () => go(1); });
+    ui.innerHTML = ''; if (to) g.prop(to); },
   async say(who, text, mood, fact, name) {
     const c = cast[who]; if (c) { c.mood = mood || c.mood; paint(who); }
     if (fact) meet(fact); if (fast) return; if (who !== 'narr' && who !== 'note') chirp(who, text.length); if (c && !/angry|shock|sad|love/.test(mood)) c.el.classList.add('talk');
@@ -163,7 +176,7 @@ const g = {
   peg: (t, m, fact) => g.say('peg', t, m, fact), rob: (t, m, fact) => g.say('rob', t, m, fact), date: (t, m, fact) => g.say('date', t, m, fact),
   // The one control for every choice: swipe the card, or tap a side.
   async pick(q, l, r, o = {}) { fast = false;
-    ui.innerHTML = `<div class="pick"><h2></h2>${o.tip ? `<p class="tip">${o.tip}</p>` : ''}<div class="two"><button>${arrow(-1)}<span></span></button><button class="${o.risk ? 'risk' : ''}"><span></span>${arrow(1)}</button></div>${D.hints.pick ? '' : FINGER}</div>`;
+    ui.innerHTML = `<div class="pick ${o.risk === 2 ? 'warn' : ''}"><h2></h2>${o.tip ? `<p class="tip">${o.tip}</p>` : ''}<div class="two"><button>${arrow(-1)}<span></span></button><button class="${o.risk === 1 ? 'risk' : ''}"><span></span>${arrow(1)}</button></div>${D.hints.pick ? '' : FINGER}</div>`;
     const e = $('.pick'), b = [...e.querySelectorAll('.two button')]; $('h2', e).textContent = q; b[0].children[1].textContent = l; b[1].children[0].textContent = r;
     const i = await live(ok => { let done = 0; const go = i => { if (done++) return; b[i].classList.add('lit'); e.animate([{ transform: e.style.transform || 'none' }, { transform: `translateX(${i ? 120 : -120}%) rotate(${i ? 14 : -14}deg)` }], { duration: calm ? 1 : 260, fill: 'forwards', easing: 'ease-in' }).onfinish = () => ok(i); SFX.swish(); };
       drag(e, dx => { $('.fing', e)?.remove(); e.style.transform = `translateX(${dx * .8}px) rotate(${dx / 26}deg)`; b[0].classList.toggle('lit', dx < -34); b[1].classList.toggle('lit', dx > 34); }, dx => { if (Math.abs(dx) > 56) go(+(dx > 0)); else { e.style.transform = ''; b.forEach(x => x.classList.remove('lit')); } });
@@ -196,8 +209,8 @@ const g = {
   async messages(ids, title) { fast = false; ids = ids.slice(0, 4); let at = ids[0]; const seen = {};
     return live(ok => { const show = () => { const x = DATES_ROB[at], q = seen[at]; seen[at] = 1; ui.innerHTML = `<div class="sheet"><div class="body"><h2>${title || (ids.length > 1 ? 'Rob’s got messages' : 'Rob’s got a message')}</h2><div class="faces">${ids.map(i => `<button data-i="${i}" aria-pressed="${i === at}">${pic(i, 'plain')}${DATES_ROB[i].name}</button>`).join('')}</div>${x.msg.map((t, i) => `<div class="msg" style="animation-delay:${q ? 0 : .2 + i * .6}s">${t}</div>`).join('')}<div class="msg me" style="animation-delay:${q ? 0 : .3 + x.msg.length * .6}s"><small>Rob, to you</small>${x.reply}</div></div><div class="foot"><button class="big">Set up a date with ${x.name}</button></div></div>`;
         if (!q) x.msg.forEach((_, i) => setTimeout(() => ui.contains($('.faces')) && tone(880, .08, { v: .04 }), 200 + i * 600)); ui.querySelectorAll('.faces button').forEach(b => { b.onclick = () => { at = b.dataset.i; show(); }; }); $('.big', ui).onclick = () => { ui.innerHTML = ''; SFX.up(); ok(at); }; }; show(); }); },
-  async ending(end) { fast = false; D.ends[end] = 1; save(); SFX.magic(); const d = DATES_ROB[S.date];
-    ui.innerHTML = `<div class="ending"><div class="duo"><div>${draw('rob', { mood: 'love' })}</div><div>${draw('x', { who: S.date, mood: 'love' })}</div></div><p>Rob and ${d.name}</p><h2>${ENDINGS[end].t}</h2>${endList(end)}<button class="big">See Rob’s present</button></div>`; await live(ok => { $('.big', ui).onclick = ok; }); ui.innerHTML = ''; },
+  async ending(end, line) { fast = false; D.ends[end] = 1; save(); SFX.magic(); const d = DATES_ROB[S.date];
+    ui.innerHTML = `<div class="ending"><div class="duo"><div>${draw('rob', { mood: 'love' })}</div><div>${draw('x', { who: S.date, mood: 'love' })}</div></div><p>Rob and ${d.name}</p><h2>${ENDINGS[end].t}</h2><p class="quote">${line}</p>${endList(end)}<button class="big">See Rob’s present</button></div>`; await live(ok => { $('.big', ui).onclick = ok; }); ui.innerHTML = ''; },
   next(label) { fast = false; $('.prop')?.remove(); D.seen[sceneNo] = 1; D.scene = sceneNo + 1; D.st = S; D.snaps[sceneNo + 1] = JSON.parse(JSON.stringify(S)); save();
     ui.innerHTML = '<div class="end"><button class="big"></button></div>'; $('.big', ui).textContent = label; $('.big', ui).onclick = () => play(sceneNo + 1); }
 };
@@ -206,7 +219,7 @@ const endList = now => `<div class="ends">${Object.entries(ENDINGS).map(([k, e])
 /* ---------- moving between scenes ---------- */
 const clear = () => { run++; fast = false; hush(); ui.innerHTML = ''; over.innerHTML = ''; $('.prop')?.remove(); $('#client').hidden = true; bgNow = ''; for (const r in cast) cast[r].el.remove(); cast = {}; weather(''); };
 const play = async i => { clear(); D.last = Date.now(); if (i >= ROB.length) return flight();
-  sceneNo = i; S = i ? JSON.parse(JSON.stringify(D.snaps[i] || D.st)) : { spark: 40, kind: 0 }; S.ends = D.ends; const sc = ROB[i]; set({ match: 'roof', date: 'frost', wrong: 'dusk', big: 'roof' }[sc.id], {}); await g.card(sc.when, sc.title); await sc.run(g); };
+  sceneNo = i; S = i ? JSON.parse(JSON.stringify(D.snaps[i] || D.st)) : { spark: 45, notice: 0, gone: [] }; S.ends = D.ends; const sc = ROB[i]; set({ match: 'roof', date: 'frost', wrong: 'dusk', big: 'roof' }[sc.id], {}); await g.card(sc.when, sc.title); await sc.run(g); };
 
 /* ---------- the flight ---------- */
 const img = svg => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" ')); return i; };
@@ -255,5 +268,5 @@ $('#menu').onclick = home;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { callA && callA.pause(); AC && AC.suspend(); } else if (!D.mute && AC) AC.resume(); });
 // A new bit of gossip each time you come back after a break.
 if (D.last && Date.now() - D.last > 20 * 60e3) { D.gossip++; D.ping = 1; D.last = Date.now(); save(); }
-fit(); muteIcon(); home();
+new ResizeObserver(() => app.style.setProperty('--top', $('#top').offsetHeight + 16 + 'px')).observe($('#top')); fit(); muteIcon(); home();
 }
